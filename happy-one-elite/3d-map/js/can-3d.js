@@ -10,6 +10,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { layBoVe, veChung } from './bo-ve-chung.js';
 import { dungRuot } from './ruot-can.js';
+import { taoBanVe } from './ban-ve-san.js';
 
 var LD = new THREE.Vector3(-0.45, -0.6, 0.66).normalize();
 var MAU = {
@@ -145,6 +146,36 @@ export function createCan3D(opts) {
   var scene = new THREE.Scene(), lift = new THREE.Group(); scene.add(lift);
   var towers = { A: new THREE.Group(), B: new THREE.Group() }; lift.add(towers.A); lift.add(towers.B);
   var mats = [], unitRec = {}, matTuong = null, matKinh = null, modeMoi = false, triRuot = null, ruotNhom = null, ruotRieng = null, tangNay = null;
+  /* 06/12/2026: tang co mat bang trong e-leaflet CDT (tang dien hinh 8-21) thi san la chinh anh ban ve (ban-ve-san.js),
+     an ruot can dung lai (tuong, do dac uoc tinh). Can dang chon / loc to bang lop mong theo cac phong cua can (D.can[].san). */
+  var bv = taoBanVe(map); lift.add(bv.group);
+  var ovG = { A: new THREE.Group(), B: new THREE.Group() }; lift.add(ovG.A); lift.add(ovG.B);
+  var bvOn = false, bvO = {}, hienA = true, hienB = true;
+  var MAU_BV = { sel: new THREE.Color('#8e1b2e'), hot: new THREE.Color('#f1d680'), hover: new THREE.Color('#ffffff') };   // giong mau to can cua noi-that.js
+  function lopTo(uid) {
+    if (bvO[uid] !== undefined) return bvO[uid];
+    var cn = null; (D.can || []).forEach(function (c) { if (c.uid == uid) cn = c; });   // uid co the la so hoac chuoi
+    if (!cn) { bvO[uid] = null; return null; }
+    var m = new THREE.MeshBasicMaterial({ color: TO.sel, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+    var g = new THREE.Group();
+    cn.san.forEach(function (s) {
+      var geo = new THREE.ShapeGeometry(new THREE.Shape(s.p.map(function (p) { return new THREE.Vector2(p[0], p[1]); }))); geo.translate(0, 0, 0.07);
+      var me = new THREE.Mesh(geo, m); me.renderOrder = 2; me.frustumCulled = false; g.add(me);
+    });
+    g.userData.m = m; g.visible = false; (ovG[cn.th] || ovG.A).add(g); bvO[uid] = g; return g;
+  }
+  function toBv(uid, s) {
+    var c = s.sel ? MAU_BV.sel : (s.hot || s.tint ? MAU_BV.hot : (s.hover ? MAU_BV.hover : null));
+    if (!bvOn || !c) { if (bvO[uid]) bvO[uid].visible = false; return; }
+    var g = lopTo(uid); if (!g) return;
+    g.visible = true; g.userData.m.color.copy(c); g.userData.m.opacity = s.sel ? 0.45 : (s.hover && !s.hot && !s.tint ? 0.35 : 0.5);
+  }
+  function apBanVe() {
+    bvOn = bv.dat(tangNay, hienA, hienB, function () { apBanVe(); map.triggerRepaint(); });
+    towers.A.visible = !bvOn && hienA; towers.B.visible = !bvOn && hienB;
+    ovG.A.visible = bvOn && hienA; ovG.B.visible = bvOn && hienB;
+    for (var k in unitRec) toBv(isNaN(+k) ? k : +k, unitRec[k].s);
+  }
   function buildCu() {
   var texSan = texGo('#dcbc96'), texLogia = texGo('#b8977a'), texWc = texGach('#e3e7ea');
   function mat(map_) { var m = new THREE.MeshBasicMaterial({ vertexColors: true, map: map_ || null, side: THREE.DoubleSide }); mats.push(m); return m; }
@@ -241,7 +272,7 @@ export function createCan3D(opts) {
   var luz = new THREE.AmbientLight(0xffffff, 0.66 * Math.PI); scene.add(luz); var duz = new THREE.DirectionalLight(0xffffff, 0.42 * Math.PI); duz.position.set(-0.45, -0.6, 0.66); scene.add(duz); scene.add(duz.target);
   lift.visible = false;
   function setNightK(n) {
-    nightK = 1 - 0.45 * n;
+    nightK = 1 - 0.45 * n; bv.dem(n);
     if (matTuong) matTuong.color.setScalar(nightK);
     if (matKinh) matKinh.opacity = (modeMoi ? 0.22 : 0.25) + 0.25 * n;
     for (var k in unitRec) paint(unitRec[k]);
@@ -273,12 +304,14 @@ export function createCan3D(opts) {
       napRuot(); if (!map.getLayer(layer.id)) map.addLayer(layer, opts.beforeId);
       tangNay = tang === undefined ? null : String(tang); ganTang(tangNay);
       on = true; lift.visible = true; lift.position.z = zSan;
-      towers.A.visible = !th || th === 'A'; towers.B.visible = !th || th === 'B';
+      hienA = !th || th === 'A'; hienB = !th || th === 'B';
+      apBanVe();
       map.triggerRepaint();
     },
     hide: function () { on = false; lift.visible = false; this.clearUnits(); map.triggerRepaint(); },
-    setUnit: function (uid, st) { var r = unitRec[uid]; if (!r) return; for (var k in st) r.s[k] = st[k]; paint(r); map.triggerRepaint(); },
-    clearUnits: function () { for (var k in unitRec) { unitRec[k].s = {}; paint(unitRec[k]); } },
+    setUnit: function (uid, st) { var r = unitRec[uid]; if (!r) return; for (var k in st) r.s[k] = st[k]; paint(r); toBv(uid, r.s); map.triggerRepaint(); },
+    clearUnits: function () { for (var k in unitRec) { unitRec[k].s = {}; paint(unitRec[k]); } for (var u in bvO) if (bvO[u]) bvO[u].visible = false; },
+    coBanVe: function (tang) { return bv.co(tang); },
     setNight: function (n) { nightK0 = n; setNightK(n); },
     tris: function () { return triRuot; }
   };

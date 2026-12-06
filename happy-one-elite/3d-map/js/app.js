@@ -235,7 +235,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
         $('hero').classList.add('off');
         var coLink = /^#can=/.test(hashDau);
         if (coLink) { userTouched = true; setTimeout(function () { moTuHash(hashDau); }, 700); } else setTimeout(fly, 500);
-        if (!coLink && !stepsStored()) setTimeout(function () { stepsShow(true); }, 1400);
+        /* 06/12: Nhung bo popup "3 buoc xem can" khi moi vao trang; van mo duoc bang nut "?" tren thanh duong dan */
       }, wait);
     });
 
