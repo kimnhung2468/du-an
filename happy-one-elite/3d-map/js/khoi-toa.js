@@ -7,6 +7,7 @@
    doc moi canh lay dung theo mat bang tang dien hinh (cong-cu/noi-that.py), khong rai cua so theo nhip nua. */
 import * as THREE from '../vendor/three.module.min.js';
 import { taoHoBoi } from './ho-boi.js';
+import { layBoVe, veChung } from './bo-ve-chung.js';
 
 THREE.ColorManagement.enabled = false;
 
@@ -129,7 +130,7 @@ var VERT_FAC = [
 var FRAG_FAC_SRC = function () { return [
   'precision highp float;',
   'uniform float uHlOn; uniform vec4 uHlBox; uniform vec2 uHlU, uHlZ; uniform vec3 cHl;',
-  'uniform float uCutA, uCutB, uSplit, uTwH, uNight, uHoverLo, uHoverHi, uLitP; uniform vec3 uSun, uSunCol, uAmb, uAmbGround, uSky, uView, cDen, cKhung, cRem;',
+  'uniform float uCutA, uCutB, uSplit, uTwH, uNight, uHoverLo, uHoverHi, uLitP, uNetDen; uniform vec3 uSun, uSunCol, uAmb, uAmbGround, uSky, uView, cDen, cKhung, cRem;',
   'varying vec3 vC, vN, vP, vTin; varying vec2 vUV, vKich; varying float vZ, vPg;',
   BONG_GLSL, TONE_GLSL,
   'float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.23); return fract(p.x * p.y); }',
@@ -183,7 +184,8 @@ var FRAG_FAC_SRC = function () { return [
   '    float nO = max(1.0, floor(vKich.x / buoc + 0.5)), o = vKich.x / nO;',
   '    float iO = floor(vUV.x / o);',
   // o kinh nho hon ~6 diem anh thi bo dan do ngau nhien tung o (lech phan chieu, den) ve trung binh: het lom chom nhay khi xoay
-  '    float vr = smoothstep(2.5, 6.0, o / max(fwidth(vUV.x), 1e-5)), hr = h21(vec2(iO + rnd * 17.0, rnd * 41.0 + tang * 1.37)), h = mix(0.5, hr, vr);',
+  // 05/12 toi: nguong tinh theo diem anh CSS (uNetDen = do net / 2), de do net 1 van thay den o cung muc zoom nhu ban do net 2 cu
+  '    float vr = smoothstep(2.5 * uNetDen, 6.0 * uNetDen, o / max(fwidth(vUV.x), 1e-5)), hr = h21(vec2(iO + rnd * 17.0, rnd * 41.0 + tang * 1.37)), h = mix(0.5, hr, vr);',
   '    vec3 ng = normalize(n + vec3((h - 0.5) * 0.20, (mix(0.5, h21(vec2(hr, iO)), vr) - 0.5) * 0.20, (h - 0.5) * 0.14));',
   '    vec3 r = reflect(-V, ng); float fr = pow(1.0 - max(dot(ng, V), 0.0), 3.0);',
   '    vec3 trong = vC * (chat < 1.5 ? 0.62 : 0.50);',
@@ -957,7 +959,7 @@ export function createKhoi(opts) {
         var chau = ((v.chau && v.chau[i]) || []).map(function (sv) { return sv - s0; }).filter(function (sv) { return sv > 0 && sv < e.L; });
         if (!runs.length) runs = [[0, e.L, 'tuong']];
         var mid = [(e.px + e.W(e.L, 0, 0)[0]) / 2, (e.py + e.W(e.L, 0, 0)[1]) / 2];
-        if (trongKhe(mid)) { if (kieu === 'vp' || kieu === 'tret') return; z = 'K'; }   // khoi de: khe bi lap kin (anh CDT), ve mat chan khe rieng                                                    // khe noi thap va khoi giua: mau toi nhu anh CDT
+        if (trongKhe(mid)) { if (kieu === 'tret') return; z = 'K'; }   // khe noi thap va khoi giua: mau toi nhu anh CDT. 06/12: mat bang CDT tang 3-7 (e-leaflet) va anh 05.jpg goc: khe ho tu tang 3, chi tang 1-2 lap kin (mat chan khe ve rieng)
         else if (kieu === 'can' && laMatA01(e, mid)) runs = [[0, e.L, 'kinh']];     // anh CDT: mat Nam can A01 la vach kinh suot
         if (kieu === 'vp') runs = runs.map(function (r) { return r[2] === 'logia' ? [r[0], r[1], 'kinh'] : r; });   // tang van phong: khong co logia, mat kinh phang
         if (kieu === 'tret') facTret(e, fls[0], z);
@@ -1222,7 +1224,9 @@ export function createKhoi(opts) {
   tru(vAC.p, svAt(99, false, 'A')).forEach(function (q) { sanLien(q, fl('25').top, 0.3); }); tru(vB.p, svAt(99, false, 'B')).forEach(function (q) { sanLien(q, fl('25').top, 0.3); });      // mep mai
   vongDe('2').forEach(function (v) { sanLien(v.p, fl('2').base, 0.3); });
 
-  /* anh phoi canh CDT: khe giua thap va khoi giua chi ho tu tang 7 tro len; khoi de tang 1-6 lien mat, nen dung mat chan ngang mieng khe */
+  /* khe giua thap va khoi giua: tang 1-2 lap kin (mat bang CDT tang 1, 2), dung mat chan ngang mieng khe.
+     06/12/2026: truoc day chan ca tang 3-6 (doc tu anh nho). Mat bang CDT tang 3, 4-5, 6 trong e-leaflet va anh goc 05.jpg 4096 px
+     cho thay khe ho tu tang 3 len: day khe o tang 3 (mai tang 2) la vuon xanh, tang 4 tro len co bon cay o mieng khe. */
   function matChanKhe(f, kieu) {
     KHE.forEach(function (k, ki) {
       var nam = k.mieng === k.y[1], a = pg2w(nam ? k.x[0] : k.x[1], k.mieng), b = pg2w(nam ? k.x[1] : k.x[0], k.mieng), e = Edge(a, b, 8500 + ki * 10);
@@ -1231,10 +1235,11 @@ export function createKhoi(opts) {
     });
     var r = [];                                           // nap khe o dinh tang 6 (san mai khoi de trong khe)
   }
-  matChanKhe(f1, 'tret'); matChanKhe(fl('2'), 'tang2'); floorsRange('3', '6').forEach(function (f) { matChanKhe(f, 'vp'); });
-  KHE.forEach(function (k) {                               // nap khe tai dinh tang 6 de khong nhin xuyen xuong khoi de
+  matChanKhe(f1, 'tret'); matChanKhe(fl('2'), 'tang2');
+  KHE.forEach(function (k) {                               // day khe = mai tang 2: vuon xanh nhu mat bang CDT tang 3 (o xanh lap kin khe)
     var q = [[k.x[0], k.y[0]], [k.x[1], k.y[0]], [k.x[1], k.y[1]], [k.x[0], k.y[1]]].map(function (p) { return pg2w(p[0], p[1]); });
-    capRing(q, fl('6').top + 0.02, MC.khe, S);
+    capRing(q, fl('2').top + 0.02, MC.khe, S);
+    capRing(q, fl('2').top + 0.35, C.cay, S);
   });
   buildDe(f1, 'tret'); buildDe(fl('2'), 'tang2');
   buildTang(floorsRange('3', '6'), 'vp');               // anh phoi canh CDT: khoi de tang 2-6 la mat van phong, dai kem ngang moi tang
@@ -1246,8 +1251,8 @@ export function createKhoi(opts) {
   SVR.forEach(sanVuon);
   if (A07) vuonA07(A07, f25.base);
   khungCDT();
-  (function () {                                                          // bon cay rủ o mieng 4 khe, moi tang tu 7 den 25 (anh phoi canh CDT)
-    var tg = floorsRange('7', '25');
+  (function () {                                                          // bon cay rủ o mieng 4 khe, moi tang tu 4 den 25 (anh phoi canh CDT; mat bang CDT tang 4-5, 6 co dai xanh o mieng khe)
+    var tg = floorsRange('4', '25');
     KHE.forEach(function (k, ki) {
       var y = k.mieng + (k.mieng === k.y[1] ? -0.6 : 0.6), a = pg2w(k.x[0] + 0.2, y), b = pg2w(k.x[1] - 0.2, y), e = Edge(a, b, 8400 + ki);
       tg.forEach(function (f) {
@@ -1306,10 +1311,13 @@ export function createKhoi(opts) {
       var th = qi < maiA.length ? 'A' : 'B', ax = SVAX[th], nor = th === 'A' ? 1 : -1, big = true;
       pieces.forEach(function (o, oi) { if (((oi < maiA.length) === (th === 'A')) && ringArea(o) > ringArea(q) + 1e-6) big = false; });
       if (big) {
-        var uu0 = 1e9, uu1 = -1e9, wsum = 0; r.forEach(function (p) { var uu = p[0] * ax[0] + p[1] * ax[1]; uu0 = Math.min(uu0, uu); uu1 = Math.max(uu1, uu); wsum += -p[0] * ax[1] + p[1] * ax[0]; });
-        var uc = nor > 0 ? uu1 - 12 : uu0 + 12, wc = wsum / r.length, bx = uc * ax[0] - wc * ax[1], by = uc * ax[1] + wc * ax[0], ang = Math.atan2(ax[1], ax[0]);
-        var g = new THREE.BoxGeometry(13, 7.6, 3.4), m = new THREE.Matrix4().makeRotationZ(ang); m.setPosition(bx, by, z + 1.7); RT.geo(g, m, C.giuaToi, 0, 0, 0); g.dispose();
-        var g2 = new THREE.BoxGeometry(13.4, 8.0, 0.3), m2 = new THREE.Matrix4().makeRotationZ(ang); m2.setPosition(bx, by, z + 3.55); RT.geo(g2, m2, C.kemSang, 0, 0, 0); g2.dispose();
+        /* 05/12: khoi ky thuat theo anh CDT to hon nhieu: dai ~0,5 mai doc truc, rong ~0,8 be rong mai, thanh nau dam cao ~5,5 m (UOC, do tren anh), nap be sang nho ra 0,25 m */
+        var uu0 = 1e9, uu1 = -1e9, ww0 = 1e9, ww1 = -1e9;
+        r.forEach(function (p) { var uu = p[0] * ax[0] + p[1] * ax[1], wv = -p[0] * ax[1] + p[1] * ax[0]; uu0 = Math.min(uu0, uu); uu1 = Math.max(uu1, uu); ww0 = Math.min(ww0, wv); ww1 = Math.max(ww1, wv); });
+        var Lb = Math.max(13, (uu1 - uu0) * 0.5), Wb = Math.max(7.6, (ww1 - ww0) * 0.8), Hb = 5.5;
+        var uc = nor > 0 ? uu1 - 2.5 - Lb / 2 : uu0 + 2.5 + Lb / 2, wc = (ww0 + ww1) / 2, bx = uc * ax[0] - wc * ax[1], by = uc * ax[1] + wc * ax[0], ang = Math.atan2(ax[1], ax[0]);
+        var g = new THREE.BoxGeometry(Lb, Wb, Hb), m = new THREE.Matrix4().makeRotationZ(ang); m.setPosition(bx, by, z + Hb / 2); RT.geo(g, m, C.giuaToi, 0, 0, 0); g.dispose();
+        var g2 = new THREE.BoxGeometry(Lb + 0.5, Wb + 0.5, 0.3), m2 = new THREE.Matrix4().makeRotationZ(ang); m2.setPosition(bx, by, z + Hb + 0.15); RT.geo(g2, m2, C.kemSang, 0, 0, 0); g2.dispose();
       }
     });
   })();
@@ -1431,7 +1439,7 @@ export function createKhoi(opts) {
   var U = {
     uTex: { value: dummyT }, uNor: { value: dummyT }, uSkyT: { value: dummyT }, uTexOn: { value: 0 }, uSkyOn: { value: 0 }, uTile: { value: dummyT }, uTileN: { value: dummyT }, uConc: { value: dummyT }, uConcN: { value: dummyT }, uWood: { value: dummyT }, uWoodN: { value: dummyT }, uDeCol: { value: hexV('#7b6b5a') }, uConCol: { value: hexV('#c2b29d') },
     uVH: { value: 800 }, uCutA: { value: 1e5 }, uCutB: { value: 1e5 }, uSplit: { value: splitX }, uTwH: { value: -1 }, uCS: { value: new THREE.Vector2(cP, sP) },
-    uNight: { value: 0 }, uHoverLo: { value: -1 }, uHoverHi: { value: -1 }, uLitP: { value: Math.min(0.2, nhip.xac_suat_den_dem || 0.38) }   /* anh dem CDT chi khoang 1/6 o sang den */, uT: { value: 0 },
+    uNight: { value: 0 }, uHoverLo: { value: -1 }, uHoverHi: { value: -1 }, uLitP: { value: Math.min(0.2, nhip.xac_suat_den_dem || 0.38) }   /* anh dem CDT chi khoang 1/6 o sang den */, uT: { value: 0 }, uNetDen: { value: 1 },
     uSun: { value: new THREE.Vector3(0.3, 0.3, 0.9) }, uSunCol: { value: new THREE.Vector3(0.7, 0.65, 0.55) },
     uAmb: { value: new THREE.Vector3(0.5, 0.54, 0.62) }, uAmbGround: { value: new THREE.Vector3(0.36, 0.34, 0.31) },
     uSky: { value: hexV('#9cc4ef') }, uView: { value: new THREE.Vector3(0, -0.5, 0.85) },
@@ -1559,15 +1567,14 @@ export function createKhoi(opts) {
   var layer = {
     id: 'khoi-toa', type: 'custom', renderingMode: '3d',
     onAdd: function (m, gl) {
-      renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
-      renderer.autoClear = false; renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+      renderer = layBoVe(m, gl);   /* bo ve dung chung (bo-ve-chung.js) */
       camera = new THREE.Camera();
-      mc = opts.maplibregl.MercatorCoordinate.fromLngLat([lon0, lat0], 0);
+      mc = opts.maplibregl.MercatorCoordinate.fromLngLat(window.TL ? window.TL.ll([lon0, lat0]) : [lon0, lat0], 0);
       scale = mc.meterInMercatorCoordinateUnits();
     },
     render: function (gl, matrix) {
       var mm = matrix && matrix.length === 16 ? matrix : (matrix && (matrix.defaultProjectionData ? matrix.defaultProjectionData.mainMatrix : matrix.modelViewProjectionMatrix));
-      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale, -scale, scale));
+      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale * (window.TL ? window.TL.s : 1), -scale * (window.TL ? window.TL.s : 1), scale));
       camera.projectionMatrix.fromArray(mm).multiply(l);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       var b = map.getBearing() * Math.PI / 180, p = map.getPitch() * Math.PI / 180;
@@ -1576,11 +1583,10 @@ export function createKhoi(opts) {
       if (hb && poolOn() && nowS - lastAnim > 0.03) { hb.update(nowS); lastAnim = nowS; }
       if (meshChiTiet) { var Yv = window.__yeu || {}; meshChiTiet.visible = !!((map.getZoom() >= 17.8 || Yv.luon_chi_tiet) && !Yv.bo_chi_tiet); }
       U.uVH.value = map.getCanvas().clientWidth || gl.drawingBufferWidth;
+      U.uNetDen.value = window.__netDen || Math.min(1, Math.max(0.5, map.getPixelRatio() / 2));   // nguong den cua so theo do net (xem shader, bien vr); window.__netDen = 1 de thu nguong cu
       veBong(gl);
       try {
-        renderer.resetState();
-        renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-        renderer.render(scene, camera); window.__triKhoi = renderer.info.render.triangles;
+        veChung(renderer, gl, scene, camera, THREE.LinearSRGBColorSpace); window.__triKhoi = renderer.info.render.triangles;
       } catch (e) { console.error('Khoi toa 3D loi khi ve', e); if (opts.onFail) opts.onFail(); }
       if (anim && poolOn()) xinNhip(map);   // nhip chung 30 hinh/giay (may yeu 20), dung khi an tab
     }
@@ -1588,7 +1594,7 @@ export function createKhoi(opts) {
 
   /* ---- bong do theo nang: chieu khoi de, hai thap va canh noi xuong mat dat theo huong mat troi (lop rieng, ve sau cung) ---- */
   var f5 = fl('5');
-  var casters = [{ ring: ccw(K.vong_de), h: f5 ? f5.top : 20 }, { ring: ccw(K.vong_A), h: zTow }, { ring: ccw(K.vong_B), h: zTow }, { ring: ccw(K.vong_canh), h: zTop }];
+  var casters = [{ ring: ccw(K.vong_de), h: fl('2') ? fl('2').top : 10 },   /* 06/12: vien de (lap khe) chi cao toi tang 2; tang 3 tro len khe ho (mat bang CDT) */ { ring: ccw(K.vong_A), h: zTow }, { ring: ccw(K.vong_B), h: zTow }, { ring: ccw(K.vong_canh), h: zTop }];
   casters.forEach(function (c) { c.tris = THREE.ShapeUtils.triangulateShape(c.ring.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), []); });
   var shScene = new THREE.Scene(), shRoot = new THREE.Group(); shRoot.rotation.z = rotDeg * Math.PI / 180; shScene.add(shRoot);
   // cac manh bong chong len nhau: dung bo dem stencil de moi diem chi to mot lan (khong dam them o cho chong)
@@ -1612,10 +1618,10 @@ export function createKhoi(opts) {
   }
   var shLayer = {
     id: 'bong-nang', type: 'custom', renderingMode: '3d',
-    onAdd: function (m, gl) { shRenderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); shRenderer.autoClear = false; shRenderer.setPixelRatio(1); },
+    onAdd: function (m, gl) { shRenderer = layBoVe(m, gl); },
     render: function (gl, matrix) {
       if (!shOn || !shMesh.visible || !camera) return;
-      try { shRenderer.resetState(); shRenderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); shRenderer.render(shScene, camera); } catch (e) { console.error('Bong nang loi', e); shOn = false; }
+      try { shRenderer.outputColorSpace = THREE.SRGBColorSpace; shRenderer.resetState(); shRenderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); shRenderer.render(shScene, camera); } catch (e) { console.error('Bong nang loi', e); shOn = false; }
     }
   };
 

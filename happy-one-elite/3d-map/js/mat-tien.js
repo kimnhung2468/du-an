@@ -235,12 +235,12 @@ export function createFacade(opts) {
       renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       renderer.autoClear = false; renderer.setPixelRatio(1);
       camera = new THREE.Camera();
-      mc = opts.maplibregl.MercatorCoordinate.fromLngLat([lon0, lat0], 0);
+      mc = opts.maplibregl.MercatorCoordinate.fromLngLat(window.TL ? window.TL.ll([lon0, lat0]) : [lon0, lat0], 0);
       scale = mc.meterInMercatorCoordinateUnits();
     },
     render: function (gl, matrix) {
       var mm = matrix && matrix.length === 16 ? matrix : (matrix && (matrix.defaultProjectionData ? matrix.defaultProjectionData.mainMatrix : matrix.modelViewProjectionMatrix));
-      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale, -scale, scale));
+      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale * (window.TL ? window.TL.s : 1), -scale * (window.TL ? window.TL.s : 1), scale));
       camera.projectionMatrix.fromArray(mm).multiply(l);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       // huong nhin (xap xi truc giao): tu be mat ve phia may anh

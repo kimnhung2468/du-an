@@ -39,10 +39,11 @@ export function createXemCan(o) {
   var map = o.map, ml = o.maplibregl, box = o.labBox, svg = o.svg, poly = svg.querySelector('polyline'), dot = o.dot;
   var M = null, towers = [], twHidden = null, items = [], els = {}, alt = 0, selUid = null, dimLoai = null, minZoom = o.minZoom || 17.3;
 
-  map.addLayer({ id: 'xc-matrix', type: 'custom', renderingMode: '3d', onAdd: function () {}, render: function (gl, m) { M = m; } });
+  map.addLayer({ id: 'xc-matrix', type: 'custom', renderingMode: '3d', onAdd: function () {}, render: function (gl, m) { M = m && m.length === 16 ? m : (m && (m.defaultProjectionData ? m.defaultProjectionData.mainMatrix : m.modelViewProjectionMatrix)); window.__mvp = M; } });   /* MapLibre 5+: render(gl, options); window.__mvp cho tabs.js biet diem nao truoc camera */
 
   function proj(lon, lat, a) {
     if (!M) return null;
+    if (window.TL) { var q = window.TL.ll([lon, lat]); lon = q[0]; lat = q[1]; }   // ti le that (ti-le.js)
     var c = ml.MercatorCoordinate.fromLngLat([lon, lat], a), x = c.x, y = c.y, z = c.z;
     var cx = M[0] * x + M[4] * y + M[8] * z + M[12], cy = M[1] * x + M[5] * y + M[9] * z + M[13], cw = M[3] * x + M[7] * y + M[11] * z + M[15];
     if (!(cw > 0)) return null;

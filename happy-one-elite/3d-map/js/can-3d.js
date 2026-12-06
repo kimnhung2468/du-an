@@ -253,13 +253,13 @@ export function createCan3D(opts) {
     onAdd: function (m, gl) {
       renderer = layBoVe(m, gl);
       camera = new THREE.Camera();
-      mc = opts.maplibregl.MercatorCoordinate.fromLngLat([opts.lon0, opts.lat0], 0);
+      mc = opts.maplibregl.MercatorCoordinate.fromLngLat(window.TL ? window.TL.ll([opts.lon0, opts.lat0]) : [opts.lon0, opts.lat0], 0);
       scale = mc.meterInMercatorCoordinateUnits();
     },
     render: function (gl, matrix) {
       if (!on) return;
       var mm = matrix && matrix.length === 16 ? matrix : (matrix && (matrix.defaultProjectionData ? matrix.defaultProjectionData.mainMatrix : matrix.modelViewProjectionMatrix));
-      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale, -scale, scale));
+      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale * (window.TL ? window.TL.s : 1), -scale * (window.TL ? window.TL.s : 1), scale));
       camera.projectionMatrix.fromArray(mm).multiply(l);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       try { veChung(renderer, gl, scene, camera, (modeMoi ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace)); }

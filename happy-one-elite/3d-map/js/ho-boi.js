@@ -136,16 +136,34 @@ export function taoHoBoi(opts) {
   var edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#e4fbff') });
   var copMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#d9ccb8') });
   var soVien = [[-L / 2, 0, tx - tw / 2, 0], [tx - tw / 2, 0, tx - tw / 2, -tn], [tx - tw / 2, -tn, tx + tw / 2, -tn], [tx + tw / 2, -tn, tx + tw / 2, 0], [tx + tw / 2, 0, L / 2, 0]];
+  /* 05/12 toi, buoc 2 lam nhe: ~280 hop nho (kinh, vien, cot, mep cop) truoc moi hop mot mesh = mot lenh ve.
+     Nay gom theo vat lieu: gop(mesh) chi ghi lai hinh da dat vi tri, xongGop() dung moi vat lieu mot mesh (3 lenh ve). */
+  var gomVL = [];
+  function gop(m) {
+    var b = null; for (var i = 0; i < gomVL.length; i++) if (gomVL[i].mat === m.material) b = gomVL[i];
+    if (!b) { b = { mat: m.material, ro: m.renderOrder, P: [], I: [] }; gomVL.push(b); }
+    m.updateMatrix(); var g = m.geometry, pos = g.attributes.position, idx = g.index, o = b.P.length / 3, v = new THREE.Vector3();
+    for (var k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).applyMatrix4(m.matrix); b.P.push(v.x, v.y, v.z); }
+    if (idx) for (k = 0; k < idx.count; k++) b.I.push(o + idx.getX(k)); else for (k = 0; k < pos.count; k++) b.I.push(o + k);
+    g.dispose();
+  }
+  function xongGop() {
+    gomVL.forEach(function (b) {
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setIndex(b.I);
+      var m = new THREE.Mesh(g, b.mat); m.renderOrder = b.ro; group.add(m);
+    });
+    gomVL = null;
+  }
   function seg(a, mat, z0, z1, th) {
     var dx = a[2] - a[0], dy = a[3] - a[1], len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
     var m = new THREE.Mesh(new THREE.BoxGeometry(len, th, z1 - z0), mat); m.position.set((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, (z0 + z1) / 2); m.rotation.z = ang; return m;
   }
   soVien.forEach(function (a) {
-    var w = seg(a, glassMat, zF, zR, 0.06); w.renderOrder = 3; group.add(w);
-    group.add(seg(a, edgeMat, zR - 0.05, zR + 0.04, 0.16));
-    group.add(seg(a, edgeMat, zF - 0.06, zF + 0.04, 0.16));
+    var w = seg(a, glassMat, zF, zR, 0.06); w.renderOrder = 3; gop(w);
+    gop(seg(a, edgeMat, zR - 0.05, zR + 0.04, 0.16));
+    gop(seg(a, edgeMat, zF - 0.06, zF + 0.04, 0.16));
     var n = Math.max(2, Math.round(Math.hypot(a[2] - a[0], a[3] - a[1]) / 2.4));
-    for (var i = 0; i <= n; i++) { var px = a[0] + (a[2] - a[0]) * i / n, py = a[1] + (a[3] - a[1]) * i / n; var p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, zR - zF), edgeMat); p.position.set(px, py, (zF + zR) / 2); group.add(p); }
+    for (var i = 0; i <= n; i++) { var px = a[0] + (a[2] - a[0]) * i / n, py = a[1] + (a[3] - a[1]) * i / n; var p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, zR - zF), edgeMat); p.position.set(px, py, (zF + zR) / 2); gop(p); }
   });
   (opts.phu || []).forEach(function (pb) {
     var d2 = new THREE.Mesh((pb.poly ? luoiDaGiac(pb.poly, zF, 0.7) : luoiNuoc(pb.rects, pb.outline, zF, 1.5)), matDay); d2.renderOrder = 1; group.add(d2);
@@ -153,12 +171,13 @@ export function taoHoBoi(opts) {
     var ol = pb.poly || pb.outline;
     for (var i = 0; i < ol.length; i++) {
       var a = ol[i], b = ol[(i + 1) % ol.length];
-      group.add(seg([a[0], a[1], b[0], b[1]], copMat, zF - 0.2, zW + 0.22, 0.35));
-      group.add(seg([a[0], a[1], b[0], b[1]], edgeMat, zW + 0.2, zW + 0.26, 0.38));
+      gop(seg([a[0], a[1], b[0], b[1]], copMat, zF - 0.2, zW + 0.22, 0.35));
+      gop(seg([a[0], a[1], b[0], b[1]], edgeMat, zW + 0.2, zW + 0.26, 0.38));
     }
   });
   // be ben va mep sau: xay dac, mep kem
-  [[-L / 2, 0, -L / 2, D], [L / 2, 0, L / 2, D], [-L / 2, D, L / 2, D]].forEach(function (a) { group.add(seg(a, copMat, zF - 0.2, zR - 0.04, 0.3)); });
+  [[-L / 2, 0, -L / 2, D], [L / 2, 0, L / 2, D], [-L / 2, D, L / 2, D]].forEach(function (a) { gop(seg(a, copMat, zF - 0.2, zR - 0.04, 0.3)); });
+  xongGop();
 
   /* ---- InstancedMesh: hop, cau, tru ---- */
   var soNguoi = opts.soNguoi === undefined ? 8 : opts.soNguoi, seed = opts.seed || 1;

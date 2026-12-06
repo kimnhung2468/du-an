@@ -373,12 +373,12 @@ export function taoCanhQuan(opts) {
     onAdd: function (m, gl) {
       renderer = layBoVe(m, gl);
       camera = new THREE.Camera();
-      mc = mlgl.MercatorCoordinate.fromLngLat([lon0, lat0], 0); scale = mc.meterInMercatorCoordinateUnits();
+      mc = mlgl.MercatorCoordinate.fromLngLat(window.TL ? window.TL.ll([lon0, lat0]) : [lon0, lat0], 0); scale = mc.meterInMercatorCoordinateUnits();
     },
     render: function (gl, matrix) {
       var z = map.getZoom(), show = vis && z >= 15;
       var mm = matrix && matrix.length === 16 ? matrix : (matrix && (matrix.defaultProjectionData ? matrix.defaultProjectionData.mainMatrix : matrix.modelViewProjectionMatrix));
-      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale, -scale, scale));
+      var l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(scale * (window.TL ? window.TL.s : 1), -scale * (window.TL ? window.TL.s : 1), scale));
       camera.projectionMatrix.fromArray(mm).multiply(l); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       gTrees.visible = gFix.visible = show; if (gLoi) gLoi.visible = show; if (gXe) gXe.visible = show && z >= 16.3; if (gDua) gDua.visible = show; gBush.visible = show && z >= 17.2;
       var water = show && z >= 16;

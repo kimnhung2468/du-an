@@ -23,7 +23,7 @@ export function initTienIch(ctx) {
   var nkMk = [], nkSel = null;
 
   function tam() { var f = ctx.facade(); return f ? [f.info.lon0, f.info.lat0] : GHIM; }
-  function enToLL(x, y) { var c = tam(), k = 111320; return [c[0] + x / (k * Math.cos(c[1] * Math.PI / 180)), c[1] + y / k]; }
+  function enToLL(x, y) { var c = tam(), k = 111320; var p = [c[0] + x / (k * Math.cos(c[1] * Math.PI / 180)), c[1] + y / k]; return window.TL ? window.TL.ll(p) : p; }
   function nhomMau(id) { return (noi.nhom_mau[id] || ['', '#8e1b2e'])[1]; }
 
   // ---------------- khung chinh ----------------

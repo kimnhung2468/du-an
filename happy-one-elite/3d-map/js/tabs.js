@@ -102,7 +102,7 @@ export function initTabs(ctx) {
       return { p: p, el: el, mk: mk, band: bandOf(p.phut), km: p.km, lvl: 0, shown: false, front: true };
     }
     function front(c) {
-      try { var d = map.transform.lngLatToCameraDepth(new ml.LngLat(c.p.lon, c.p.lat), 0); return d >= 0 && d <= 1; } catch (e) { return true; }
+      /* MapLibre 6 bo map.transform: tu tinh do sau bang ma tran camera xem-can.js luu o window.__mvp */ try { var M = window.__mvp; if (!M) return true; var q = ml.MercatorCoordinate.fromLngLat([c.p.lon, c.p.lat], 0), w = M[3] * q.x + M[7] * q.y + M[15], z = M[2] * q.x + M[6] * q.y + M[14]; if (!(w > 0)) return false; var d = (z / w + 1) / 2; return d >= 0 && d <= 1; } catch (e) { return true; }
     }
     function layout() {
       pend = 0;

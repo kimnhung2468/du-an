@@ -1,5 +1,6 @@
-/* Happy One Elite - bản đồ 3D (đợt 2). HTML + JS thuần, MapLibre GL JS 4.7.1 (bản dựng sẵn trong vendor/).
+/* Happy One Elite - bản đồ 3D (đợt 2). HTML + JS thuần, MapLibre GL JS 6.21.0 + three.js r187 (vendor/, nâng 05/12/2026; bản cũ 4.7.1 + r160 ở _truoc-sua/05-12-nang-thu-vien).
    Số liệu: data/can-tang-dien-hinh.geojson (căn), data/vien-thap.geojson (viền tháp), data/tang.json (chiều cao tầng, SỐ ƯỚC TÍNH). */
+import './ti-le.js';   // thu nho 2% cho dung ti le that (06/12/2026), phai nap truoc khi tao ban do
 import { createKhoi } from './khoi-toa.js';
 import { createNoiThat } from './noi-that.js';
 import { createCan3D } from './can-3d.js';
@@ -79,7 +80,13 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
     var weak = coarse || gpuYeu || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
     if (weak) window.__yeu.yeu = true;
     // prGoc: do phan giai khi dang keo / xoay; prNet: khi ban do dung yen thi ve gap doi roi thu nho (supersampling)
-    var prGoc = Math.min(window.devicePixelRatio || 1, weak ? 1.25 : 2), prNet = Math.min(2, prGoc * 2);   // dung yen: ve gap doi roi thu nho, ca may yeu
+    /* 05/12: Nhung chon "uu tien min": luc dang keo / xoay cung ve it nhat 1.5 lan (truoc la 1 lan tren may yeu, luoi cua so lom dom o zoom 15.5-17.5) */
+    var prGoc = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 2)), prNet = Math.min(2, prGoc * 2);   // dung yen: ve gap doi roi thu nho
+    /* 05/12 toi, buoc 1 lam nhe (Nhung duyet): may tinh card yeu ve do net 1 ca luc keo lan dung yen (bo ve gap doi, bo 1,5 "uu tien min").
+       Dien thoai, may tinh bang (coarse) giu nhu cu vi man nho, it diem anh. Thu so sanh: them ?net=1 / ?net=1.5 / ?net=2 de khoa do net. */
+    if (weak && !coarse) { prGoc = 1; prNet = 1; }
+    var qNet = parseFloat((location.search.match(/[?&]net=([\d.]+)/) || [])[1]);
+    if (qNet > 0 && qNet <= 3) { prGoc = qNet; prNet = qNet; }
     var map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.openfreemap.org/styles/positron',
@@ -91,7 +98,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
         'CooperativeGesturesHandler.MobileHelpText': 'Dùng hai ngón tay để di chuyển bản đồ'
       },
       pixelRatio: prGoc,
-      antialias: true,
+      canvasContextAttributes: { antialias: true },   // MapLibre 5+: tuy chon WebGL phai nam trong canvasContextAttributes
       fadeDuration: 0,    // nhan/bieu tuong khong mo dan: neu co, maplibre tu ve lai lien tuc cung hoat canh va nhan doi so lan ve   // khu rang cua: mep toa nha, khung cua, lan can min hon; may yeu tat de giu muot
       attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors' }
     });
@@ -198,7 +205,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       map.once('idle', function () { setTimeout(function () { if (map.isMoving()) map.once('moveend', function () { setTimeout(chayPhanPhu, 600); }); else chayPhanPhu(); }, 1500); });
       setTimeout(chayPhanPhu, 9000);
       phanPhu.push(function () {   // tien ich tang 1: cong vien, ho nuoc, ho boi, san choi (canh-quan.js), nam tren khoi thap
-        try { canhQuan = taoCanhQuan({ maplibregl: maplibregl, url: 'data/canh-quan.json' }); canhQuan.add(map); window.__cq = canhQuan; }
+        try { canhQuan = taoCanhQuan({ maplibregl: maplibregl, url: 'data/canh-quan.json' }); canhQuan.add(map); }
         catch (e) { console.error('Canh quan loi', e); canhQuan = null; }
       });
       if (facade && res[6]) {
@@ -216,7 +223,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       phanPhu.push(function () { try { initQuanh({ map: map, maplibregl: maplibregl, GHIM: GHIM }); } catch (e) { console.error('Lop quanh loi', e); } });
       try { dieuHuong = initDieuHuong({ map: map, maplibregl: maplibregl, GHIM: GHIM }); } catch (e) { console.error('Dieu huong loi', e); }
       phanPhu.push(function () { getJSON('data/duong-noi-bo.json').then(function (d) {   // duong noi bo truoc du an: vach son + xe chay cham
-        duongXe = taoDuongXe({ map: map, maplibregl: maplibregl, GHIM: GHIM, duong: d.duong, soXe: 8, beforeId: 'tang' }); window.__dx = duongXe;
+        duongXe = taoDuongXe({ map: map, maplibregl: maplibregl, GHIM: GHIM, duong: d.duong, soXe: 8, beforeId: 'tang' });
       }).catch(function (e) { console.error('Duong noi bo loi', e); }); });
       [['26', 'data/tang-26-3d.json', 'tang-26-3d', 0], ['12A', 'data/tang-12a-3d.json', 'tang-12a-3d', 4000], ['1', 'data/tang-1-3d.json', 'tang-1-3d', 5500]].forEach(function (t) { phanPhu.push(function () { setTimeout(function () {   /* 26 hien tren mai nen nap truoc; 12A va tang 1 chi can khi mo Tien ich, nap tre 4-5,5 giay de khong chong len luc moi mo */
         getJSON(t[1]).then(function (d) {   // tang dung 3D theo anh mat bang (hien khi xem tien ich tang 1, 12A)
@@ -838,7 +845,6 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
     $('btn-all').addEventListener('click', function () { selectFloor(null); });
     $('btn-all').classList.add('on');
 
-    window.__xem = { map: map, ov: function () { return overlay; }, selectTower: selectTower, selectFloor: selectFloor, pickUnit: pickUnit, floors: floors };
 
     // ---- bảng căn: hàng là tầng, cột là trục căn, có bộ lọc tháp, số phòng ngủ, hướng ban công. Không giá, không tình trạng ----
     var bcF = { th: 'A', pn: '', hg: '' }, bcEl = document.createElement('aside'); bcEl.className = 'bc'; bcEl.hidden = true; document.body.appendChild(bcEl);

@@ -9,7 +9,7 @@ export function createGhim3D(o) {
 
   function ensureLayer() {
     if (map.getLayer(id)) return;
-    map.addLayer({ id: id, type: 'custom', renderingMode: '3d', onAdd: function () {}, render: function (gl, m) { M = m; ask(); } });
+    map.addLayer({ id: id, type: 'custom', renderingMode: '3d', onAdd: function () {}, render: function (gl, m) { M = m && m.length === 16 ? m : (m && (m.defaultProjectionData ? m.defaultProjectionData.mainMatrix : m.modelViewProjectionMatrix)); ask(); } });
   }
   function proj(lon, lat, a) {
     if (!M) return null;

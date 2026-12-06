@@ -25,7 +25,7 @@ export function createCanNang(o) {
   var mbF = o.floors.filter(function (f) { return f.mb; });                  // cac tang co mat bang can
   var fiOf = {}; mbF.forEach(function (f, k) { fiOf[f.i] = k; });
   var fl = function (ten) { return o.floors.filter(function (f) { return f.ten === ten; })[0]; };
-  var zTow = (fl('25') || o.floors[o.floors.length - 1]).top, zDe = (fl('5') || { top: 20 }).top;
+  var zTow = (fl('25') || o.floors[o.floors.length - 1]).top, zDe = (fl('2') || { top: 10 }).top;   // 06/12: khe giua thap va khoi giua ho tu tang 3 (mat bang CDT), vien de chi chan nang toi tang 2
 
   // ---- ban cong tung can ----
   var maList = o.units.features.map(function (u) { return u.properties.ma; });
