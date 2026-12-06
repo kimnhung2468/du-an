@@ -168,7 +168,7 @@ function texGach(base) {
 
 /* hinh hoc mot kieu can: {go, gach, do} la ba BufferGeometry dung chung cho moi can cung kieu */
 function dungKieu(K, H, ngoai) {
-  var bGo = new Buf(), bGach = new Buf(), bDo = new Buf(), z, white = [1, 1, 1];
+  var bGo = new Buf(), bGach = new Buf(), bDo = new Buf(), bTuong = new Buf(), z, white = [1, 1, 1];
   function sanTri(B, poly, zz, uvk) {
     var a2 = 0, i; for (i = 0; i < poly.length; i++) { var p = poly[i], q = poly[(i + 1) % poly.length]; a2 += p[0] * q[1] - q[0] * p[1]; }
     var Q = a2 < 0 ? poly.slice().reverse() : poly;
@@ -180,11 +180,12 @@ function dungKieu(K, H, ngoai) {
   }
   sanTri(bGo, K.san, 0.02, 2.4);
   K.gach.forEach(function (g) { sanTri(bGach, [[g[0], g[1]], [g[2], g[1]], [g[2], g[3]], [g[0], g[3]]], 0.03, 1.2); });
-  K.tuong.forEach(function (r) { rect(bDo, r[0], r[1], r[2], r[3], 0, H, C.tuong, C.tuongDinh); });
-  K.tuong_cong.forEach(function (p) { lang(bDo, p, 0, H, C.tuong, C.tuongDinh); });
+  /* 06/12: tuong tach rieng mesh de an duoc o tang co tuong dung theo net ban ve (tuong-tang.js) */
+  K.tuong.forEach(function (r) { rect(bTuong, r[0], r[1], r[2], r[3], 0, H, C.tuong, C.tuongDinh); });
+  K.tuong_cong.forEach(function (p) { lang(bTuong, p, 0, H, C.tuong, C.tuongDinh); });
   K.do.forEach(function (o) { doVat(bDo, o); });
   if (ngoai && K.do_ngoai) K.do_ngoai.forEach(function (o) { doVat(bDo, o); });   // do ngoai san vuon: chi ve khi duoc bat (can san-vuon.json cua phong toa nha de dat dung cho)
-  return { go: bGo, gach: bGach, do: bDo };
+  return { go: bGo, gach: bGach, do: bDo, tuong: bTuong };
 }
 
 /* dung toan bo: towers {A,B} la THREE.Group; data = layout-loai-can.json; vo = doan vo ngoai tu mau-can.json (kinh, lan can logia, tuong ngoai) */
@@ -192,9 +193,9 @@ export function dungRuot(L, vo, towers, tuongThapGan, tuyChon) {
   tuyChon = tuyChon || {};
   var H = L.cao_tuong || 1.2;
   var tex = { go: texGo('#d3b891'), gach: texGach('#cdd2d5') };
-  var mats = [], unitRec = {}, tris = { A: 0, B: 0, rieng: 0 }, hinh = {}, nhom = {}, rieng = {};
+  var mats = [], unitRec = {}, tris = { A: 0, B: 0, rieng: 0 }, hinh = {}, nhom = {}, rieng = {}, tuongDS = [];
   Object.keys(L.kieu).forEach(function (k) {
-    var b = dungKieu(L.kieu[k], H, tuyChon.ngoai || L.kieu[k].chua_dat);   /* kieu 2brg, sv chi dung o tang rieng 23-25: luon kem do ngoai san vuon */ hinh[k] = { go: b.go.geo(), gach: b.gach.geo(), do: b.do.geo(), n: [b.go.tris(), b.gach.tris(), b.do.tris()] };
+    var b = dungKieu(L.kieu[k], H, tuyChon.ngoai || L.kieu[k].chua_dat);   /* kieu 2brg, sv chi dung o tang rieng 23-25: luon kem do ngoai san vuon */ hinh[k] = { go: b.go.geo(), gach: b.gach.geo(), do: b.do.geo(), tuong: b.tuong.geo(), n: [b.go.tris(), b.gach.tris(), b.do.tris() + b.tuong.tris()] };
   });
   function mat(map_) { var m = new THREE.MeshLambertMaterial({ vertexColors: true, map: map_ || null, side: THREE.DoubleSide }); mats.push(m); return m; }
   Object.keys(L.can).forEach(function (ma) {
@@ -202,8 +203,9 @@ export function dungRuot(L, vo, towers, tuongThapGan, tuyChon) {
     var g = new THREE.Group(), list = [];
     var M = new THREE.Matrix4().set(c.m[0], c.m[1], 0, c.t[0], c.m[2], c.m[3], 0, c.t[1], 0, 0, 1, 0, 0, 0, 0, 1);
     g.matrixAutoUpdate = false; g.matrix.copy(M); g.matrixWorldNeedsUpdate = true;
-    [[h.go, tex.go], [h.gach, tex.gach], [h.do, null]].forEach(function (a) {
+    [[h.go, tex.go], [h.gach, tex.gach], [h.do, null], [h.tuong, null, 1]].forEach(function (a) {
       var mm = new THREE.Mesh(a[0], mat(a[1])); mm.frustumCulled = false; g.add(mm); list.push(mm.material);
+      if (a[2]) tuongDS.push(mm);
     });
     nhom[ma] = g; (towers[c.th] || towers.A).add(g); tris[c.th] = (tris[c.th] || 0) + h.n[0] + h.n[1] + h.n[2];
     unitRec[c.uid] = { mats: list, s: {} };
@@ -216,7 +218,7 @@ export function dungRuot(L, vo, towers, tuongThapGan, tuyChon) {
       var h = hinh[e.kieu]; if (!h) return;
       var g = new THREE.Group(), list = [], M = new THREE.Matrix4().set(e.m[0], e.m[1], 0, e.t[0], e.m[2], e.m[3], 0, e.t[1], 0, 0, 1, 0, 0, 0, 0, 1);
       g.matrixAutoUpdate = false; g.matrix.copy(M); g.matrixWorldNeedsUpdate = true; g.visible = false;
-      [[h.go, tex.go], [h.gach, tex.gach], [h.do, null]].forEach(function (a) {
+      [[h.go, tex.go], [h.gach, tex.gach], [h.do, null], [h.tuong, null]].forEach(function (a) {
         var mm = new THREE.Mesh(a[0], mat(a[1])); mm.frustumCulled = false; g.add(mm); list.push(mm.material);
         tris.rieng += a[0].attributes.position.count / 3;
       });
@@ -239,7 +241,7 @@ export function dungRuot(L, vo, towers, tuongThapGan, tuyChon) {
     });
   });
   /* vo ngoai: tuong cung mau tuong trong, vach kinh, lan can logia */
-  var bV = { A: new Buf(), B: new Buf() }, kinh = { A: [], B: [] };
+  var bV = { A: new Buf(), B: new Buf() }, bVT = { A: new Buf(), B: new Buf() }, kinh = { A: [], B: [] };
   function doan(B, a, b, day, z0, z1, hex, top) {
     var dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln * day / 2, ny = dx / Ln * day / 2;
     lang(B, [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], z0, z1, hex, top);
@@ -249,7 +251,7 @@ export function dungRuot(L, vo, towers, tuongThapGan, tuyChon) {
     var dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], Ln = Math.hypot(dx, dy); if (Ln < 0.05) return;
     var nx = dy / Ln, ny = -dx / Ln;
     function lui(p, d) { return [p[0] - nx * d, p[1] - ny * d]; }
-    if (r.k === 'tuong') { doan(B, lui(r.a, 0.1), lui(r.b, 0.1), 0.2, 0, H, C.tuong, C.tuongDinh); return; }
+    if (r.k === 'tuong') { doan(bVT[th], lui(r.a, 0.1), lui(r.b, 0.1), 0.2, 0, H, C.tuong, C.tuongDinh); return; }
     var hk = r.k === 'logia' ? 1.0 : H;
     doan(B, lui(r.a, 0.06), lui(r.b, 0.06), 0.1, 0, 0.1, '#e9e6e0');
     doan(B, lui(r.a, 0.06), lui(r.b, 0.06), 0.1, hk - 0.05, hk, '#e9e6e0');
@@ -264,8 +266,9 @@ export function dungRuot(L, vo, towers, tuongThapGan, tuyChon) {
   var matKinh = new THREE.MeshBasicMaterial({ color: '#a9cbe0', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
   ['A', 'B'].forEach(function (th) {
     if (bV[th].p.length) { var m2 = new THREE.Mesh(bV[th].geo(), matVo); m2.frustumCulled = false; towers[th].add(m2); tris[th] += bV[th].tris(); }
+    if (bVT[th].p.length) { var m3 = new THREE.Mesh(bVT[th].geo(), matVo); m3.frustumCulled = false; towers[th].add(m3); tris[th] += bVT[th].tris(); tuongDS.push(m3); }
     var kp = []; kinh[th].forEach(function (k) { var a = k[0], b = k[1], h = k[2]; kp.push(a[0], a[1], 0.1, b[0], b[1], 0.1, b[0], b[1], h, a[0], a[1], 0.1, b[0], b[1], h, a[0], a[1], h); });
     if (kp.length) { var gk = new THREE.BufferGeometry(); gk.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); var mk = new THREE.Mesh(gk, matKinh); mk.frustumCulled = false; mk.renderOrder = 3; towers[th].add(mk); tris[th] += kp.length / 9; }
   });
-  return { rec: unitRec, mats: mats, matVo: matVo, matKinh: matKinh, tris: tris, hinh: hinh, nhom: nhom, rieng: rieng };
+  return { rec: unitRec, mats: mats, matVo: matVo, matKinh: matKinh, tris: tris, hinh: hinh, nhom: nhom, rieng: rieng, tuong: tuongDS };
 }

@@ -8,6 +8,7 @@
    API: add(), show(z), hide(), setNight(0..1). */
 import * as THREE from '../vendor/three.module.min.js';
 import { layBoVe, veChung } from './bo-ve-chung.js';
+import { mauNang } from './mau-nang.js';
 
 var LD = new THREE.Vector3(-0.45, -0.6, 0.66).normalize();
 function pushBox(arr, q, z0, z1, hex) {
@@ -204,6 +205,12 @@ export function createTangAnh(opts) {
     show: function (z) { lift.position.z = z || 0; on = true; map.triggerRepaint(); },
     hide: function () { on = false; map.triggerRepaint(); },
     isOn: function () { return on; },
-    setNight: function (n) { matSolid.color.setScalar(1 - 0.5 * n); if (sanMat) sanMat.color.setScalar(1 - 0.45 * n); matKinh.opacity = 0.28 + 0.3 * n; map.triggerRepaint(); }
+    setNight: function (n) { this.setSun(0, 45, n); },
+    /* 06/12: mau nang theo gio (mau-nang.js) nhan vao do dac va mat san */
+    setSun: function (az, alt, n) {
+      var c = mauNang(alt, n), a = 1 - 0.5 * n, b = 1 - 0.45 * n;
+      matSolid.color.setRGB(a * c.r, a * c.g, a * c.b); if (sanMat) sanMat.color.setRGB(b * c.r, b * c.g, b * c.b);
+      matKinh.opacity = 0.28 + 0.3 * n; map.triggerRepaint();
+    }
   };
 }

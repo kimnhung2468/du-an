@@ -52,7 +52,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       z += t.cao;
     });
     var roofTop = z + cfg.mai;
-    var Z26 = (floors.filter(function (f) { return f.ten === '26'; })[0] || { base: z }).base, mai26 = false;   // san mai tien ich tang 26 (CDT): luon hien tren mai, an khi cat thap hon
+    var Z26 = (floors.filter(function (f) { return f.ten === '26'; })[0] || { base: z }).base, mai26 = false, catH = null;   /* catH: cao do dang boc (null = ca toa), de tang 26 nap tre khong hien lo lung tren tang dang boc */   // san mai tien ich tang 26 (CDT): luon hien tren mai, an khi cat thap hon
 
     // ---- đối tượng 3D của tháp: mỗi tầng 2 khối (sàn navy mỏng + thân trắng) ----
     var feats = [], idOf = {}, nid = 1;
@@ -141,7 +141,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       setTimeout(nhip, 1000);
     })();
 
-    var noiThat = null, NT_H = 2.55, canhQuan = null, duongXe = null, tangAnh = {};
+    var noiThat = null, NT_H = 2.55, canhQuan = null, duongXe = null, tangAnh = {}, nangCu = null;   /* nangCu: [az, alt, n] lan dat nang gan nhat, cho lop nap muon */
     var dieuHuong = null, facade = null, sel = null, hoverKey = null, selUnit = null, userTouched = false, t0 = performance.now();
 
     var CN = createCanNang({ map: map, matNgoai: res[8] || { vong: [] }, khoi: res[4], units: units, floors: floors, rotDeg: viTri.xoay_bac_deg - res[4].xoay_bac_deg, GHIM: GHIM, Sun: Sun, info: function () { return facade ? facade.info : null; } });
@@ -197,7 +197,12 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
         facade.add();
         map.setPaintProperty('tang', 'fill-extrusion-opacity', 0); // khoi trang chi con de bat chuot, mat tien do shader ve
         var setSun0 = facade.setSun;                                  // ban dem: lam toi ca mat cat noi that
-        facade.setSun = function (az, alt) { var n = setSun0(az, alt); if (noiThat) noiThat.setNight(n); for (var k in tangAnh) tangAnh[k].setNight(n); return n; };
+        facade.setSun = function (az, alt) {   /* 06/12: dua ca mau nang theo gio vao ben trong toa (setSun), lop cu chi co setNight */
+          var n = setSun0(az, alt); nangCu = [az, alt, n];
+          if (noiThat) { if (noiThat.setSun) noiThat.setSun(az, alt, n); else noiThat.setNight(n); }
+          for (var k in tangAnh) { if (tangAnh[k].setSun) tangAnh[k].setSun(az, alt, n); else tangAnh[k].setNight(n); }
+          return n;
+        };
       } catch (e) { console.error('Mat tien 3D loi, dung khoi trang', e); facade = null; }
       /* phan phu (canh quan, duong xe, tang 3D) nap sau khi toa da hien va ban do dung yen */
       var phanPhu = [], phanPhuXong = false;
@@ -211,7 +216,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       if (facade && res[6]) {
         try {   // mat cat nha bup be: tuong, do dac, san theo dung mat bang tang dien hinh
           // co data/mau-can.json: mat cat dung theo tung can (tuong thang truc, san go, do vat khoi); khong co thi dung mat cat cu
-          if (res[9] && res[9].can) { noiThat = createCan3D({ map: map, maplibregl: maplibregl, data: res[9], lon0: facade.info.lon0, lat0: facade.info.lat0 }); NT_H = res[9].cao_tuong || NT_H; getJSON('data/layout-loai-can.json').then(function (L) { if (L && L.cao_tuong) NT_H = L.cao_tuong; }).catch(function () {}); }   /* nhan ma can ha theo chieu cao tuong ruot can moi (1,2 m), khong theo 2,2 m cua mau-can.json */
+          if (res[9] && res[9].can) { noiThat = createCan3D({ map: map, maplibregl: maplibregl, data: res[9], lon0: facade.info.lon0, lat0: facade.info.lat0 }); NT_H = res[9].cao_tuong || NT_H; if (nangCu) noiThat.setSun(nangCu[0], nangCu[1], nangCu[2]); getJSON('data/layout-loai-can.json').then(function (L) { if (L && L.cao_tuong) NT_H = L.cao_tuong; }).catch(function () {}); }   /* nhan ma can ha theo chieu cao tuong ruot can moi (1,2 m), khong theo 2,2 m cua mau-can.json */
           else { noiThat = createNoiThat({ map: map, maplibregl: maplibregl, data: res[6], lon0: facade.info.lon0, lat0: facade.info.lat0, rotDeg: viTri.xoay_bac_deg - res[4].xoay_bac_deg }); NT_H = res[6].cao_tuong || NT_H; }
           phanPhu.unshift(function () { if (noiThat) noiThat.add(); });   /* them lop luc ranh; boc tang som hon thi noiThat.show tu them */
         } catch (e) { console.error('Noi that 3D loi, dung mat cat phang', e); noiThat = null; }
@@ -227,7 +232,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       }).catch(function (e) { console.error('Duong noi bo loi', e); }); });
       [['26', 'data/tang-26-3d.json', 'tang-26-3d', 0], ['12A', 'data/tang-12a-3d.json', 'tang-12a-3d', 4000], ['1', 'data/tang-1-3d.json', 'tang-1-3d', 5500]].forEach(function (t) { phanPhu.push(function () { setTimeout(function () {   /* 26 hien tren mai nen nap truoc; 12A va tang 1 chi can khi mo Tien ich, nap tre 4-5,5 giay de khong chong len luc moi mo */
         getJSON(t[1]).then(function (d) {   // tang dung 3D theo anh mat bang (hien khi xem tien ich tang 1, 12A)
-          try { var m = createTangAnh({ map: map, maplibregl: maplibregl, data: d, id: t[2] }); m.add(); tangAnh[t[0]] = m; if (t[0] === '26') { mai26 = true; m.show(Z26); } } catch (e) { console.error('Tang ' + t[0] + ' 3D loi', e); }
+          try { var m = createTangAnh({ map: map, maplibregl: maplibregl, data: d, id: t[2] }); m.add(); tangAnh[t[0]] = m; if (nangCu && m.setSun) m.setSun(nangCu[0], nangCu[1], nangCu[2]); if (t[0] === '26') { mai26 = true; if (catH === null || catH >= Z26 + 0.5) m.show(Z26); } }   /* 06/12: truoc day luon hien khi nap xong, mo link can (#can=) thi san mai 26 lo lung tren tang dang boc */ catch (e) { console.error('Tang ' + t[0] + ' 3D loi', e); }
         }).catch(function (e) { console.error('Khong tai duoc ' + t[1], e); });
       }, t[3]); }); });
       var wait = Math.max(0, 1100 - (performance.now() - t0));
@@ -284,6 +289,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
     var mbFloors = floors.filter(function (f) { return f.mb; });
     function towerUnits(th) { return units.features.filter(function (u) { return !th || u.properties.th === th; }); }
     function setCutAll(h, th) {
+      catH = h;
       if (!facade) return;
       facade.setCut(null); facade.setCut(null, 'A'); facade.setCut(null, 'B');
       if (h !== null) { if (th) facade.setCut(h, th); else facade.setCut(h); }
@@ -494,19 +500,22 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       var fl = floors[i], th = selTower;
       document.querySelectorAll('.r').forEach(function (r) { r.classList.toggle('sel', r.dataset.i === String(i)); r.classList.remove('under'); });
       $('btn-all').classList.remove('on'); $('note').hidden = true;
-      map.setFilter('tang', th ? ['any', ['!=', ['get', 'th'], th], ['<=', ['get', 'top'], fl.base + 0.001]] : ['<=', ['get', 'top'], fl.base + 0.001]);
-      setCutAll(fl.base + 0.001, th); overlay.hideTower(th || 'both');
+      /* 06/12: boc ca toa o tang chon (giong Nexus): ca hai thap va khoi giua cung cat, danh sach / nhan can van theo thap dang xem */
+      map.setFilter('tang', ['<=', ['get', 'top'], fl.base + 0.001]);
+      setCutAll(fl.base + 0.001); overlay.hideTower('both');
       var cf = [], list = [];
-      vien.features.forEach(function (f) {
-        if (th && f.properties.th !== th) return;
-        cf.push({ type: 'Feature', id: 9000 + (f.properties.th === 'A' ? 1 : 2), properties: { kind: 'san', base: fl.base, top: fl.base + SLAB }, geometry: f.geometry });
-      });
       var nt = !!(noiThat && fl.mb);
-      if (noiThat) { if (nt) noiThat.show(fl.base + SLAB, th, fl.ten); else noiThat.hide(); }
+      /* co noi that: san xam (MapLibre) ha 3 cm duoi san noi that, tam bat chuot cua can nam duoi san xam (an di, van bat chuot duoc).
+         Truoc 06/12 tam can cao +0,02 m trung dung san go ruot can nen hai lop gianh nhau hien (z-fighting), ban dem den dem nhuom xanh, can dang chon lo mau do sam */
+      var sanTop = nt ? fl.base + SLAB - 0.03 : fl.base + SLAB;
+      vien.features.forEach(function (f) {
+        cf.push({ type: 'Feature', id: 9000 + (f.properties.th === 'A' ? 1 : 2), properties: { kind: 'san', base: fl.base, top: sanTop }, geometry: f.geometry });
+      });
+      if (noiThat) { if (nt) noiThat.show(fl.base + SLAB, null, fl.ten); else noiThat.hide(); }
       if (fl.mb) {
         towerUnits(th).forEach(function (u) {
           // co noi that: khoi can chi con la tam mong duoi san de bat chuot, mau do lop noi that ve
-          cf.push({ type: 'Feature', id: u.id, properties: { kind: 'can', uid: u.id, th: u.properties.th, ma: u.properties.ma, loai: u.properties.loai, base: fl.base + SLAB, top: fl.base + SLAB + (nt ? 0.02 : 1.2) },
+          cf.push({ type: 'Feature', id: u.id, properties: { kind: 'can', uid: u.id, th: u.properties.th, ma: u.properties.ma, loai: u.properties.loai, base: nt ? sanTop - 0.03 : fl.base + SLAB, top: nt ? sanTop - 0.01 : fl.base + SLAB + 1.2 },
             geometry: { type: 'Polygon', coordinates: [insetRing(u.geometry.coordinates[0], 0.95)] } });
           list.push({ uid: u.id, ll: u.ll, short: shortOf(u.properties.ma), loai: u.properties.loai });
         });

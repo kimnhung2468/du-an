@@ -10,6 +10,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { layBoVe, veChung } from './bo-ve-chung.js';
 import { dungRuot } from './ruot-can.js';
+import { taoTuongTang } from './tuong-tang.js';
+import { mauNang } from './mau-nang.js';
 
 var LD = new THREE.Vector3(-0.45, -0.6, 0.66).normalize();
 var MAU = {
@@ -19,7 +21,7 @@ var MAU = {
   su: '#ffffff', suToi: '#e6e9ec', lavabo: '#f3f1ec', ghe: '#d8cbb8'
 };
 // mau to theo trang thai can (nhan voi mau goc)
-var TO = { sel: new THREE.Color(0.55, 0.74, 1.0), hot: new THREE.Color(1.0, 0.9, 0.55), tint: new THREE.Color(1.0, 0.9, 0.55), hover: new THREE.Color(1.0, 0.97, 0.9), thuong: new THREE.Color(1, 1, 1) };
+var TO = { sel: new THREE.Color(1.0, 0.66, 0.68),   /* 06/12: can dang chon to hong do thuong hieu (truoc: xanh 0.55, 0.74, 1.0 de lan voi mau xanh loi z-fighting) */ hot: new THREE.Color(1.0, 0.9, 0.55), tint: new THREE.Color(1.0, 0.9, 0.55), hover: new THREE.Color(1.0, 0.97, 0.9), thuong: new THREE.Color(1, 1, 1) };
 
 function Buf() { this.p = []; this.n = []; this.c = []; this.uv = []; }
 Buf.prototype.tri = function (a, b, d, n, col, uvs) {
@@ -144,7 +146,11 @@ export function createCan3D(opts) {
   var map = opts.map, D = opts.data, H = D.cao_tuong || 2.2;
   var scene = new THREE.Scene(), lift = new THREE.Group(); scene.add(lift);
   var towers = { A: new THREE.Group(), B: new THREE.Group() }; lift.add(towers.A); lift.add(towers.B);
-  var mats = [], unitRec = {}, matTuong = null, matKinh = null, modeMoi = false, triRuot = null, ruotNhom = null, ruotRieng = null, tangNay = null;
+  var mats = [], unitRec = {}, matTuong = null, matKinh = null, modeMoi = false, triRuot = null, ruotNhom = null, ruotRieng = null, tangNay = null, ruotTuong = [];
+  /* 06/12: tang dien hinh 8-21 co tuong, loi thang, hanh lang dung theo net ban ve CDT (tuong-tang.js); tuong ruot can (bo cuc mau) an o cac tang do */
+  var tt = taoTuongTang({ H: 1.2 }); towers.A.add(tt.nhom.A); towers.B.add(tt.nhom.B);
+  /* khop-ruot-can.json (cong-cu/khop-ruot-can.ps1): ma tran moi cho tung can de do dac khit tuong that, chi dung o tang co ban ve */
+  var khop = null, M4 = new THREE.Matrix4();
   function buildCu() {
   var texSan = texGo('#dcbc96'), texLogia = texGo('#b8977a'), texWc = texGach('#e3e7ea');
   function mat(map_) { var m = new THREE.MeshBasicMaterial({ vertexColors: true, map: map_ || null, side: THREE.DoubleSide }); mats.push(m); return m; }
@@ -217,10 +223,13 @@ export function createCan3D(opts) {
   var dangNap = false;
   function napRuot() {
     if (dangNap) return; dangNap = true;
+  Promise.all([tt.nap(), fetch('data/khop-ruot-can.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {
+    khop = a[1] && a[1].can ? a[1].can : null; ganTang(tangNay); map.triggerRepaint();
+  });
   fetch(opts.layoutUrl || 'data/layout-loai-can.json').then(function (r) { if (!r.ok) throw new Error('khong co layout'); return r.json(); }).then(function (L) {
     lay = L; modeMoi = true;
     var r = dungRuot(L, D.vo, towers, tamThap);
-    unitRec = r.rec; mats = r.mats; matTuong = r.matVo; matKinh = r.matKinh; triRuot = r.tris; ruotNhom = r.nhom; ruotRieng = r.rieng; window.__ruotDbg = { rieng: r.rieng, nhom: r.nhom }; ganTang(tangNay);
+    unitRec = r.rec; mats = r.mats; matTuong = r.matVo; matKinh = r.matKinh; triRuot = r.tris; ruotNhom = r.nhom; ruotRieng = r.rieng; ruotTuong = r.tuong || []; window.__ruotDbg = { rieng: r.rieng, nhom: r.nhom }; ganTang(tangNay);
     window.__triRuotCan = r.tris;
     setNightK(nightK0); map.triggerRepaint();
   }).catch(function (e) { console.warn('Ruot can theo ban ve CDT khong nap duoc, dung kieu cu', e); buildCu(); map.triggerRepaint(); });
@@ -228,6 +237,14 @@ export function createCan3D(opts) {
   setTimeout(function () { (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(napRuot, { timeout: 6000 }); }, 5000);
   /* tang rieng 23-25: hien ruot can san vuon, an ruot can dien hinh bi thay; tang khac thi lai nhu cu */
   function ganTang(tg) {
+    var coBanVe = tt.dat(tg);
+    ruotTuong.forEach(function (m) { m.visible = !coBanVe; });
+    if (ruotNhom) for (var mk in ruotNhom) {
+      var g = ruotNhom[mk], k = coBanVe && khop ? khop[mk] : null;
+      if (!g.userData.m0) g.userData.m0 = g.matrix.clone();
+      if (k) g.matrix.copy(M4.set(k.m[0], k.m[1], 0, k.t[0], k.m[2], k.m[3], 0, k.t[1], 0, 0, 1, 0, 0, 0, 0, 1)); else g.matrix.copy(g.userData.m0);
+      g.matrixWorldNeedsUpdate = true;
+    }
     if (!ruotRieng) return;
     for (var t in ruotRieng) ruotRieng[t].forEach(function (e) { e.g.visible = false; if (e.gv) e.gv.visible = false; });
     for (var ma in ruotNhom) ruotNhom[ma].visible = true;
@@ -235,15 +252,16 @@ export function createCan3D(opts) {
   }
   function paint(rec) {
     var s = rec.s, c = s.sel ? TO.sel : (s.hot || s.tint ? TO.hot : (s.hover ? TO.hover : TO.thuong));
-    rec.mats.forEach(function (m) { m.color.copy(c).multiplyScalar(nightK); });
+    rec.mats.forEach(function (m) { m.color.copy(c).multiplyScalar(nightK); m.color.r *= nang.r; m.color.g *= nang.g; m.color.b *= nang.b; });
   }
-  var nightK = 1, nightK0 = 1;
+  var nightK = 1, nightK0 = 1, nang = { r: 1, g: 1, b: 1 };   /* nang: mau nang theo gio (mau-nang.js), nhan vao moi be mat ben trong */
   var luz = new THREE.AmbientLight(0xffffff, 0.66 * Math.PI); scene.add(luz); var duz = new THREE.DirectionalLight(0xffffff, 0.42 * Math.PI); duz.position.set(-0.45, -0.6, 0.66); scene.add(duz); scene.add(duz.target);
   lift.visible = false;
   function setNightK(n) {
     nightK = 1 - 0.45 * n;
-    if (matTuong) matTuong.color.setScalar(nightK);
+    if (matTuong) matTuong.color.setRGB(nightK * nang.r, nightK * nang.g, nightK * nang.b);
     if (matKinh) matKinh.opacity = (modeMoi ? 0.22 : 0.25) + 0.25 * n;
+    tt.dem(nightK, nang);
     for (var k in unitRec) paint(unitRec[k]);
     map.triggerRepaint();
   }
@@ -251,7 +269,7 @@ export function createCan3D(opts) {
   var layer = {
     id: opts.id || 'can-3d', type: 'custom', renderingMode: '3d',
     onAdd: function (m, gl) {
-      renderer = layBoVe(m, gl);
+      renderer = layBoVe(m, gl); renderer.localClippingEnabled = true;   /* tuong-tang.js tach thap A / B bang mat phang cat */
       camera = new THREE.Camera();
       mc = opts.maplibregl.MercatorCoordinate.fromLngLat(window.TL ? window.TL.ll([opts.lon0, opts.lat0]) : [opts.lon0, opts.lat0], 0);
       scale = mc.meterInMercatorCoordinateUnits();
@@ -280,6 +298,8 @@ export function createCan3D(opts) {
     setUnit: function (uid, st) { var r = unitRec[uid]; if (!r) return; for (var k in st) r.s[k] = st[k]; paint(r); map.triggerRepaint(); },
     clearUnits: function () { for (var k in unitRec) { unitRec[k].s = {}; paint(unitRec[k]); } },
     setNight: function (n) { nightK0 = n; setNightK(n); },
+    /* 06/12: nang theo khung gio, do mau nang len tuong, san, do dac (cam luc sang som va chieu, trung tinh luc trua, xanh lanh ban dem) */
+    setSun: function (az, alt, n) { nang = mauNang(alt, n); nightK0 = n; setNightK(n); },
     tris: function () { return triRuot; }
   };
 }
