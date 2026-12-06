@@ -12,6 +12,7 @@ import { initTabs } from './tabs.js';
 import { createXemCan, labelPoint } from './xem-can.js';
 import { initQuanh } from './quanh.js';
 import { initDieuHuong } from './dieu-huong.js';
+import { initQuayVideo } from './quay-video.js';
 import { maCan, phanTichMa, GHI_CHU_MA } from './ma-can.js';
 import { createCanNang, hh as gioHH } from './can-nang.js';
 import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
@@ -227,6 +228,14 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       bindEvents(); crumb(); renderList();
       phanPhu.push(function () { try { initQuanh({ map: map, maplibregl: maplibregl, GHIM: GHIM }); } catch (e) { console.error('Lop quanh loi', e); } });
       try { dieuHuong = initDieuHuong({ map: map, maplibregl: maplibregl, GHIM: GHIM }); } catch (e) { console.error('Dieu huong loi', e); }
+      /* 07/12: quay video ngay tren trang, nut nam canh Tu xoay */
+      try {
+        initQuayVideo({ map: map, dieuHuong: dieuHuong, slug: 'happy-one-elite', thongTin: function () {
+          var mo = $('card').classList.contains('open') && $('card-ma').textContent, h = $('card-huong-row').hidden ? '' : ' · Ban công ' + $('card-huong').textContent;
+          var u = mo && selUid !== null && sel !== null ? unitById[selUid] : null;   /* ll, cao: tam xoay camera dat dung can dang chon o do cao tang */
+          return { ten: 'Happy One Elite', diaChi: '218 Tam Bình, TP.HCM', can: mo ? { ma: $('card-ma').textContent, dong: $('card-loai').textContent + ' · ' + $('card-dt').textContent + h, ll: u ? u.ll : null, cao: u ? floors[sel].base + SLAB : 0 } : null };
+        } });
+      } catch (e) { console.error('Quay video loi', e); }
       phanPhu.push(function () { getJSON('data/duong-noi-bo.json').then(function (d) {   // duong noi bo truoc du an: vach son + xe chay cham
         duongXe = taoDuongXe({ map: map, maplibregl: maplibregl, GHIM: GHIM, duong: d.duong, soXe: 8, beforeId: 'tang' });
       }).catch(function (e) { console.error('Duong noi bo loi', e); }); });

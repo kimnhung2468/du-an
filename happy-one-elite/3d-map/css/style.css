@@ -674,3 +674,29 @@ body.tang1-on .tw-box{display:none}
   .bc-f>span{width:74px}
   .card-btns.two .btn{font-size:12px;padding:8px 6px}
 }
+
+/* ---- quay video (07/12/2026, js/quay-video.js) ---- */
+.qv-nut{display:inline-flex;align-items:center;gap:6px}
+.qv-cham{width:9px;height:9px;border-radius:50%;background:#e0313f;box-shadow:0 0 0 2px rgba(224,49,63,.22);flex:none}
+.qv-pn{position:fixed;z-index:30;right:92px;bottom:122px;width:300px;max-height:calc(100vh - 150px);overflow:auto;background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:16px 16px 14px;border-top:3px solid var(--chu-dao)}
+.qv-pn h3{font-size:16px;color:var(--navy);margin-bottom:4px}
+.qv-x{position:absolute;right:10px;top:8px;width:28px;height:28px;border-radius:50%;font-size:20px;color:var(--mute)}
+.qv-l{font-size:12px;font-weight:600;color:var(--mute);margin:12px 0 6px}
+.qv-seg{display:flex;gap:4px;background:#f3f4f6;border-radius:10px;padding:3px}
+.qv-seg button{flex:1;padding:7px 4px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--mute)}
+.qv-seg button.on{background:var(--navy);color:#fff}
+.qv-goi{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.45}
+.qv-chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:14px 0 12px;color:var(--ink)}
+.qv-bd{width:100%}
+.qv-pn a.btn{text-decoration:none;display:block}
+.qv-xem{display:block;width:100%;max-height:52vh;object-fit:contain;background:#111;border-radius:10px;margin-top:8px}
+.qv-bar{position:fixed;z-index:40;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff;border-radius:99px;box-shadow:var(--shadow);padding:6px 6px 6px 14px;font-size:14px}
+.qv-bar .qv-cham{animation:qv-nhay 1s infinite}
+.qv-bar b{font-variant-numeric:tabular-nums;color:var(--navy);min-width:92px}
+.qv-dung{padding:7px 16px;border-radius:99px;background:var(--chu-dao);color:#fff;font-weight:600;font-size:13px}
+@keyframes qv-nhay{50%{opacity:.25}}
+body.qv-on{background:#17171b}
+body.qv-on #map{position:fixed;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+body.qv-on .xc-labels{position:fixed;overflow:hidden}
+body.qv-on .brand,body.qv-on .cta,body.qv-on .tabs,body.qv-on .panel,body.qv-on .card,body.qv-on .ruler,body.qv-on .crumb,body.qv-on .ds,body.qv-on .steps,body.qv-on .dh,body.qv-on .note,body.qv-on .tip,body.qv-on .xc-svg,body.qv-on .xc-dot,body.qv-on .lightbox,body.qv-on .hero,body.qv-on .bc{display:none!important}
+@media (max-width:720px){.qv-pn{left:8px;right:8px;width:auto;bottom:70px}}
