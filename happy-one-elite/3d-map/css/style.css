@@ -81,11 +81,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .legend div{display:flex;align-items:center;gap:8px}
 .legend b{width:14px;height:14px;border-radius:4px;border:1px solid rgba(40,20,26,.25)}
 
-.tabs{position:fixed;z-index:10;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;background:rgba(255,255,255,.96);border-radius:99px;box-shadow:var(--shadow);padding:5px;max-width:calc(100vw - 28px);overflow-x:auto;scrollbar-width:none}
+/* 07/12: thanh tab kieu kinh mo (Nhung bo mau do do): nen trong mo nhoe ban do phia sau, tab dang chon la vien kinh trang sang. Ban cu: _truoc-sua/07-12-tab-kinh/ */
+.tabs{position:fixed;z-index:10;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.7);border-radius:99px;box-shadow:0 8px 28px rgba(20,24,35,.16),inset 0 1px 0 rgba(255,255,255,.8);padding:5px;max-width:calc(100vw - 28px);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;padding:9px 18px;border-radius:99px;font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
-.tabs button.on{background:var(--navy);color:#fff}
-.tabs button:not(.on):hover{background:var(--gold-soft);color:var(--navy)}
+.tabs button{flex:none;padding:9px 18px;border-radius:99px;font-size:14px;font-weight:500;color:#3b404b;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+.tabs button.on{background:rgba(255,255,255,.95);color:#151a28;font-weight:700;box-shadow:0 1px 3px rgba(20,24,35,.2),0 4px 14px rgba(20,24,35,.16),inset 0 0 0 1px rgba(20,24,35,.07)}
+.tabs button:not(.on):hover{background:rgba(255,255,255,.55);color:#1b2030}
 .toast{position:fixed;z-index:30;left:50%;bottom:74px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 18px;border-radius:99px;font-size:13.5px;box-shadow:var(--shadow)}
 
 .maplibregl-ctrl-attrib{font-size:10.5px}
