@@ -90,7 +90,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
     if (qNet > 0 && qNet <= 3) { prGoc = qNet; prNet = qNet; }
     var map = new maplibregl.Map({
       container: 'map',
-      style: 'https://tiles.openfreemap.org/styles/positron',
+      style: 'https://tiles.openfreemap.org/styles/liberty',   // 07/12: Nhung doi nen trang xam (positron) sang nen mau nhu Google Maps (liberty). Ban cu: _truoc-sua/07-12-nen-liberty/
       center: [106.66, 10.78], zoom: 9.3, pitch: 0, bearing: 0, maxPitch: 75,
       cooperativeGestures: false, // trang la ban do toan man hinh, khong cuon trang nen mot ngon keo duoc ban do
       locale: {
@@ -151,6 +151,10 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
     var huongCan = function (p) { return CN.huong(p.ma) || p.huong || ''; };
 
     map.on('load', function () {
+      /* nen liberty: tat nha khoi 3D (Nhung bo nha khoi quanh du an 04/12) va icon dia diem cua nen (trung voi huy hieu tien ich cua quanh.js) */
+      (map.getStyle().layers || []).forEach(function (l) {
+        if (l.source === 'openmaptiles' && (l.type === 'fill-extrusion' || l['source-layer'] === 'poi')) map.setLayoutProperty(l.id, 'visibility', 'none');
+      });
       map.addSource('tang', { type: 'geojson', data: tangFC });
       map.addSource('can', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
