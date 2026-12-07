@@ -66,10 +66,12 @@ export function createXemCan(o) {
       var el = els[it.uid], p = proj(it.ll[0], it.ll[1], alt);
       if (it.uid === selUid) { selP = p; el.classList.add('off'); return; }
       var ok = zoomOk && p && p.x > 4 && p.x < W - 4 && p.y > 4 && p.y < H - 4;
+      /* nhan rong hon tu khi co dien tich: tranh de nhau theo be rong that cua tung nhan (do mot lan, luu o el._w) */
+      var w = el._w || (el._w = el.offsetWidth) || 36;
       if (ok) {
-        for (var k = 0; k < kept.length; k++) if (Math.abs(kept[k].x - p.x) < 36 && Math.abs(kept[k].y - p.y) < 30) { ok = false; break; }
+        for (var k = 0; k < kept.length; k++) if (Math.abs(kept[k].x - p.x) < (kept[k].w + w) / 2 + 2 && Math.abs(kept[k].y - p.y) < 30) { ok = false; break; }
       }
-      if (ok) { kept.push(p); el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%)'; }
+      if (ok) { p.w = w; kept.push(p); el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%)'; }
       el.classList.toggle('off', !ok);
     });
     if (selUid !== null && selP) {
@@ -95,7 +97,8 @@ export function createXemCan(o) {
     show: function (list, a) {
       box.innerHTML = ''; els = {}; items = list; alt = a;
       list.forEach(function (it) {
-        var el = document.createElement('div'); el.className = 'xc-lab off'; el.innerHTML = '<b>' + it.short + '</b><i>' + it.loai + '</i>'; box.appendChild(el); els[it.uid] = el;
+        /* 07/12: dong 2 ghi ca dien tich nhu Nexus ("2BR, 71,01 m²"); quay-video.js doc lai <b>, <i> nen video tu co */
+        var el = document.createElement('div'); el.className = 'xc-lab off'; el.innerHTML = '<b>' + it.short + '</b><i>' + it.loai + (it.dt ? ', ' + String(it.dt).replace('.', ',') + ' m²' : '') + '</i>'; box.appendChild(el); els[it.uid] = el;
         if (dimLoai && it.loai !== dimLoai) el.classList.add('dim');
       });
       map.triggerRepaint(); frame();

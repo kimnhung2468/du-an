@@ -526,7 +526,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
           // co noi that: khoi can chi con la tam mong duoi san de bat chuot, mau do lop noi that ve
           cf.push({ type: 'Feature', id: u.id, properties: { kind: 'can', uid: u.id, th: u.properties.th, ma: u.properties.ma, loai: u.properties.loai, base: nt ? sanTop - 0.03 : fl.base + SLAB, top: nt ? sanTop - 0.01 : fl.base + SLAB + 1.2 },
             geometry: { type: 'Polygon', coordinates: [insetRing(u.geometry.coordinates[0], 0.95)] } });
-          list.push({ uid: u.id, ll: u.ll, short: shortOf(u.properties.ma), loai: u.properties.loai });
+          list.push({ uid: u.id, ll: u.ll, short: shortOf(u.properties.ma), loai: u.properties.loai, dt: u.properties.dt });
         });
         if (!o.silent) note('Bấm vào một căn để xem thẻ căn');
       }
