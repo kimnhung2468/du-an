@@ -76,9 +76,9 @@ export function initTabs(ctx) {
       var empty = { type: 'FeatureCollection', features: [] };
       map.addSource('kn-duong', { type: 'geojson', data: empty });
       map.addSource('kn-vong', { type: 'geojson', data: { type: 'FeatureCollection', features: [2, 5, 10].map(function (k) { return { type: 'Feature', properties: { km: k }, geometry: { type: 'LineString', coordinates: circle(k) } }; }) } });
-      map.addLayer({ id: 'kn-vong', type: 'line', source: 'kn-vong', layout: { visibility: 'none' }, paint: { 'line-color': '#8e1b2e', 'line-opacity': 0.38, 'line-width': 1.3 } }, 'dem-tint');
+      map.addLayer({ id: 'kn-vong', type: 'line', source: 'kn-vong', layout: { visibility: 'none' }, paint: { 'line-color': '#17181c', 'line-opacity': 0.3, 'line-width': 1.3 } }, 'dem-tint');   // 07/12: bo do do
       map.addLayer({ id: 'kn-duong-vien', type: 'line', source: 'kn-duong', layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' }, paint: { 'line-color': '#ffffff', 'line-width': 8.5, 'line-opacity': 0.95 } }, 'dem-tint');
-      map.addLayer({ id: 'kn-duong', type: 'line', source: 'kn-duong', layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' }, paint: { 'line-color': '#8e1b2e', 'line-width': 4.5 } }, 'dem-tint');
+      map.addLayer({ id: 'kn-duong', type: 'line', source: 'kn-duong', layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' }, paint: { 'line-color': '#2a9aa0', 'line-width': 4.5 } }, 'dem-tint');   // 07/12: bo do do
     }
     function setVis(v) { ['kn-vong', 'kn-duong-vien', 'kn-duong'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); }); }
     function clearRoute() { active = null; if (map.getSource('kn-duong')) map.getSource('kn-duong').setData({ type: 'FeatureCollection', features: [] }); }
@@ -267,7 +267,7 @@ export function initTabs(ctx) {
     function letterImg(ch) {
       var S = 128, c = document.createElement('canvas'); c.width = c.height = S; var x = c.getContext('2d');
       x.font = '800 92px "Be Vietnam Pro", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.lineWidth = 12; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(ch, S / 2, S / 2 + 4); x.fillStyle = 'rgba(142,27,46,.62)'; x.fillText(ch, S / 2, S / 2 + 4);
+      x.lineWidth = 12; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(ch, S / 2, S / 2 + 4); x.fillStyle = 'rgba(23,24,28,.62)'; x.fillText(ch, S / 2, S / 2 + 4);
       return x.getImageData(0, 0, S, S);
     }
     function ensure() {

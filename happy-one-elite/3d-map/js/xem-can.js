@@ -52,11 +52,19 @@ export function createXemCan(o) {
   }
 
   function frameTowers() {
+    var vis = [];
     towers.forEach(function (t) {
       var p = proj(t.ll[0], t.ll[1], t.alt), ok = p && !(twHidden === 'both' || twHidden === t.th) && p.x > 0 && p.y > 0 && p.x < map.getCanvas().clientWidth && p.y < map.getCanvas().clientHeight && (t.th === '*' ? (map.getZoom() < 15.5 && map.getZoom() >= 10) : (map.getZoom() < 20.5 && map.getZoom() >= 15.5));
-      if (ok) t.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + (p.y - 4).toFixed(1) + 'px) translate(-50%,-100%)';
+      if (ok) vis.push({ t: t, x: p.x, y: p.y - 4, w: t.el._w || (t.el._w = t.el.offsetWidth) || 110 });
       t.el.classList.toggle('off', !ok);
     });
+    /* 07/12: hai thap gan nhau tren man hinh (zoom vua) thi nhan de len nhau -> day hai nhan sang hai ben vua khit, cach 6px */
+    vis.sort(function (a, b) { return a.x - b.x; });
+    for (var i = 1; i < vis.length; i++) {
+      var a = vis[i - 1], b = vis[i], need = (a.w + b.w) / 2 + 6 - (b.x - a.x);
+      if (need > 0 && Math.abs(a.y - b.y) < 28) { a.x -= need / 2; b.x += need / 2; }
+    }
+    vis.forEach(function (v) { v.t.el.style.transform = 'translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px) translate(-50%,-100%)'; });
   }
   function frame() {
     frameTowers();

@@ -171,7 +171,7 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
         paint: {
           'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'],
           'fill-extrusion-color': ['case',
-            ['boolean', ['feature-state', 'sel'], false], '#8e1b2e',
+            ['boolean', ['feature-state', 'sel'], false], '#85ced1',
             ['any', ['boolean', ['feature-state', 'hot'], false], ['boolean', ['feature-state', 'tint'], false]],
               ['match', ['get', 'loai'], '1BR', PASTEL['1BR'], '1BR+', PASTEL['1BR+'], '2BR', PASTEL['2BR'], '2BR+', PASTEL['2BR+'], '#cccccc'],
             ['boolean', ['feature-state', 'hover'], false], '#ffffff',
@@ -184,6 +184,10 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
       map.addLayer({ id: 'truc', type: 'fill-extrusion', source: 'truc', paint: { 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-color': '#f3c623', 'fill-extrusion-opacity': 0.5 } });
       map.addSource('dem-the-gioi', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-179, -84], [179, -84], [179, 84], [-179, 84], [-179, -84]]] } } });
       map.addLayer({ id: 'dem-tint', type: 'fill', source: 'dem-the-gioi', paint: { 'fill-color': '#0b1a3a', 'fill-opacity': 0, 'fill-antialias': false } }, 'tang');
+      /* 07/12: Nhung che nen liberty "dam qua": phu mot lop trang mong len cac mang mau cua nen, dat duoi lop chu dau tien cua nen de chu van ro */
+      var chuNen = null;
+      (map.getStyle().layers || []).some(function (l) { if (l.type === 'symbol' && l.source === 'openmaptiles') { chuNen = l.id; return true; } return false; });
+      map.addLayer({ id: 'nen-diu', type: 'fill', source: 'dem-the-gioi', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.42, 'fill-antialias': false } }, chuNen || 'dem-tint');
       // Mat bang tang 1 trai xuong mat dat (anh cat theo ranh, ngoai ranh trong suot).
       // DOI ANH O DAY: thay file img/mat-bang-tang-1-trai.png (anh hien tai cat tu mat bang cua dai ly khac, chi dung thu tren may),
       // 4 goc nam trong data/mat-bang-trai.json, sinh boi cong-cu/dat-ranh-tien-ich.py.
@@ -193,8 +197,8 @@ import { initSoSanh, saoChepLink, toast } from './so-sanh.js';
         map.addSource('mat-bang-trai', { type: 'image', url: tr.anh, coordinates: tr.goc });
         map.addLayer({ id: 'mat-bang-trai', type: 'raster', source: 'mat-bang-trai', minzoom: tr.zoom_tu || 15,
           paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], tr.zoom_tu || 15, 0, (tr.zoom_tu || 15) + 0.8, 1], 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'dem-tint');
-        map.addLayer({ id: 'ranh-fill', type: 'fill', source: 'ranh', paint: { 'fill-color': '#8e1b2e', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.9, 0.06, 15.8, 0] } }, 'dem-tint');
-        map.addLayer({ id: 'ranh-line', type: 'line', source: 'ranh', layout: { 'line-join': 'round' }, paint: { 'line-color': '#8e1b2e', 'line-width': 1.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0.7, 16.6, 0.3, 17.4, 0], 'line-blur': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 17.4, 5] } }, 'dem-tint');
+        map.addLayer({ id: 'ranh-fill', type: 'fill', source: 'ranh', paint: { 'fill-color': '#17181c', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.9, 0.06, 15.8, 0] } }, 'dem-tint');
+        map.addLayer({ id: 'ranh-line', type: 'line', source: 'ranh', layout: { 'line-join': 'round' }, paint: { 'line-color': '#17181c', 'line-width': 1.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0.7, 16.6, 0.3, 17.4, 0], 'line-blur': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 17.4, 5] } }, 'dem-tint');
       }).catch(function (e) { console.warn('Khong tai duoc ranh dat', e); });
       try {
         facade = createKhoi({ map: map, maplibregl: maplibregl, vien: vien, floors: floors, roofTop: roofTop, cfg: matTien, khoi: res[4], xoayBacDeg: viTri.xoay_bac_deg, matDung: res[6] ? res[6].mat_dung : null, bongCo: weak ? 1024 : 2048, matNgoai: res[8], canDH: res[1], tangDe: res[10],

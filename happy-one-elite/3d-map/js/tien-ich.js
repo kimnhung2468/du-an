@@ -24,7 +24,7 @@ export function initTienIch(ctx) {
 
   function tam() { var f = ctx.facade(); return f ? [f.info.lon0, f.info.lat0] : GHIM; }
   function enToLL(x, y) { var c = tam(), k = 111320; var p = [c[0] + x / (k * Math.cos(c[1] * Math.PI / 180)), c[1] + y / k]; return window.TL ? window.TL.ll(p) : p; }
-  function nhomMau(id) { return (noi.nhom_mau[id] || ['', '#8e1b2e'])[1]; }
+  function nhomMau(id) { return (noi.nhom_mau[id] || ['', '#17181c'])[1]; }
 
   // ---------------- khung chinh ----------------
   function render() {
@@ -179,10 +179,10 @@ export function initTienIch(ctx) {
     // ban do: vong 5 km, cham cac diem, ghim du an
     var empty = { type: 'FeatureCollection', features: [] };
     map.addSource('nk-vong', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: vong(d.ban_kinh_km) } } });
-    map.addLayer({ id: 'nk-vong', type: 'line', source: 'nk-vong', paint: { 'line-color': '#8e1b2e', 'line-width': 1.6, 'line-dasharray': [3, 2], 'line-opacity': 0.75 } });
+    map.addLayer({ id: 'nk-vong', type: 'line', source: 'nk-vong', paint: { 'line-color': '#17181c', 'line-width': 1.6, 'line-dasharray': [3, 2], 'line-opacity': 0.75 } });
     map.addSource('nk-duong', { type: 'geojson', data: empty });
     map.addLayer({ id: 'nk-duong-vien', type: 'line', source: 'nk-duong', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8 } });
-    map.addLayer({ id: 'nk-duong', type: 'line', source: 'nk-duong', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8e1b2e', 'line-width': 4.5 } });
+    map.addLayer({ id: 'nk-duong', type: 'line', source: 'nk-duong', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#2a9aa0', 'line-width': 4.5 } });
     var mau = {}; d.nhom.forEach(function (g) { mau[g.id] = g.mau; });
     co.forEach(function (p) {
       var e = document.createElement('button'); e.type = 'button'; e.className = 'nk-mk'; e.dataset.id = p.id; e.dataset.k = p.thang_km; e.title = p.ten;

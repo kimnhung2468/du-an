@@ -18,7 +18,7 @@ export function initChiDuong(o) {
     map.addSource('cd-duong', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     var before = map.getLayer('dem-tint') ? 'dem-tint' : undefined;
     map.addLayer({ id: 'cd-duong-vien', type: 'line', source: 'cd-duong', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8.5, 'line-opacity': 0.95 } }, before);
-    map.addLayer({ id: 'cd-duong', type: 'line', source: 'cd-duong', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#8e1b2e', 'line-width': 4.5 } }, before);
+    map.addLayer({ id: 'cd-duong', type: 'line', source: 'cd-duong', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#2a9aa0', 'line-width': 4.5 } }, before);
   }
   function setVis(v) { ['cd-duong-vien', 'cd-duong'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); }); }
   function xoaDuong() { if (map.getSource('cd-duong')) map.getSource('cd-duong').setData({ type: 'FeatureCollection', features: [] }); }

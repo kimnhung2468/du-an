@@ -7,7 +7,7 @@ export function initDieuHuong(o) {
     '<div class="dh-compass">' +
       '<svg class="dh-ring" viewBox="-30 -30 60 60" aria-hidden="true"><g id="dh-rot">' +
         '<circle r="28" fill="rgba(255,255,255,.96)" stroke="#dde3ee" stroke-width="1"/>' +
-        '<path d="M0-27l3.2 7h-6.4z" fill="#8e1b2e"/>' +
+        '<path d="M0-27l3.2 7h-6.4z" fill="#17181c"/>' +
         '<text x="0" y="-12" class="dh-n">B</text><text x="19.5" y="3.6" class="dh-l">Đ</text><text x="0" y="22" class="dh-l">N</text><text x="-19.5" y="3.6" class="dh-l">T</text>' +
       '</g></svg>' +
       '<button type="button" class="dh-ring-btn" aria-label="Quay về hướng Bắc" title="Quay về hướng Bắc"></button>' +

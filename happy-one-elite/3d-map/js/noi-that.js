@@ -9,7 +9,7 @@ import { layBoVe, veChung } from './bo-ve-chung.js';
 var MAU = {
   tuong: '#f5f2ec', dinhTuong: '#d8d0c4', doDac: '#ece7df', doDacToi: '#d9d2c7', giuong: '#f7f5f1',
   kinh: '#a8c8d8', khungKinh: '#f3efe7',
-  sel: '#8e1b2e', hot: '#f1d680', hover: '#ffffff', tint: '#f1d680'
+  sel: '#85ced1', hot: '#f1d680', hover: '#ffffff', tint: '#f1d680'
 };
 
 function ccw(r) { var a = 0; for (var i = 0; i < r.length; i++) { var p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a > 0 ? r : r.slice().reverse(); }

@@ -5,7 +5,7 @@
    - Tieu de du an, dia chi, thong tin can dang chon ve o day duoi. Khong gia, khong tinh trang ban, khong logo CDT.
    API: initQuayVideo({ map, dieuHuong, slug, thongTin() -> { ten, diaChi, can: { ma, dong } | null } }) */
 export function initQuayVideo(o) {
-  var map = o.map, MAU = '#8e1b2e', FONT = "'Be Vietnam Pro', system-ui, sans-serif";
+  var map = o.map, MAU = '#17181c', NHAN = '#85ced1', NHAN_CHU = '#10292b', FONT = "'Be Vietnam Pro', system-ui, sans-serif";
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;   /* trinh duyet khong ghi duoc thi khong hien nut */
 
   var nut = document.createElement('button'); nut.type = 'button'; nut.className = 'dh-auto qv-nut'; nut.innerHTML = '<span class="qv-cham"></span>Quay video';
@@ -170,9 +170,9 @@ export function initQuayVideo(o) {
     document.querySelectorAll('.tw-lab:not(.off)').forEach(function (el) {
       var p = xy(el); if (!p) return;
       cx.font = '700 ' + 12 * s + 'px ' + FONT; var w = cx.measureText(el.textContent).width + 20 * s, h = 22 * s, x = p[0] * s - w / 2, y = p[1] * s - h;
-      cx.shadowColor = 'rgba(40,20,26,.3)'; cx.shadowBlur = 8 * s; cx.fillStyle = MAU; tron(x, y, w, h, h / 2); cx.fill(); cx.shadowColor = 'transparent';
-      cx.strokeStyle = '#fff'; cx.lineWidth = 1.5 * s; cx.stroke();
-      cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(el.textContent, p[0] * s, y + h / 2 + 0.5 * s);
+      cx.shadowColor = 'rgba(20,24,35,.22)'; cx.shadowBlur = 10 * s; cx.fillStyle = 'rgba(255,255,255,.95)'; tron(x, y, w, h, h / 2); cx.fill(); cx.shadowColor = 'transparent';
+      cx.strokeStyle = 'rgba(23,24,28,.08)'; cx.lineWidth = 1 * s; cx.stroke();
+      cx.fillStyle = '#17181c'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(el.textContent, p[0] * s, y + h / 2 + 0.5 * s);
     });
     /* cham can dang chon */
     var dot = document.getElementById('xc-dot');
@@ -180,15 +180,15 @@ export function initQuayVideo(o) {
       var q = xy(dot);
       if (q) {
         cx.font = '700 ' + 11 * s + 'px ' + FONT; var dw = Math.max(24 * s, cx.measureText(dot.textContent).width + 14 * s), dh = 24 * s;
-        cx.shadowColor = 'rgba(40,20,26,.4)'; cx.shadowBlur = 8 * s; cx.fillStyle = MAU; tron(q[0] * s - dw / 2, q[1] * s - dh / 2, dw, dh, dh / 2); cx.fill(); cx.shadowColor = 'transparent';
+        cx.shadowColor = 'rgba(20,24,35,.35)'; cx.shadowBlur = 8 * s; cx.fillStyle = NHAN; tron(q[0] * s - dw / 2, q[1] * s - dh / 2, dw, dh, dh / 2); cx.fill(); cx.shadowColor = 'transparent';
         cx.strokeStyle = '#fff'; cx.lineWidth = 2 * s; cx.stroke();
-        cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(dot.textContent, q[0] * s, q[1] * s + 0.5 * s);
+        cx.fillStyle = NHAN_CHU; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(dot.textContent, q[0] * s, q[1] * s + 0.5 * s);
       }
     }
     /* tieu de duoi khung */
     var tt = o.thongTin ? o.thongTin() : {}, u = Math.min(outW, outH) / 720, pad = 28 * u;
     var gh = (tt.can ? 150 : 118) * u, g = cx.createLinearGradient(0, outH - gh, 0, outH);
-    g.addColorStop(0, 'rgba(20,10,14,0)'); g.addColorStop(1, 'rgba(20,10,14,.62)');
+    g.addColorStop(0, 'rgba(14,16,22,0)'); g.addColorStop(1, 'rgba(14,16,22,.62)');
     cx.fillStyle = g; cx.fillRect(0, outH - gh, outW, gh);
     cx.textAlign = 'left'; cx.textBaseline = 'alphabetic'; cx.fillStyle = '#fff';
     var y0 = outH - pad - (tt.can ? 48 * u : 0);
@@ -196,8 +196,8 @@ export function initQuayVideo(o) {
     cx.font = '500 ' + 17 * u + 'px ' + FONT; cx.globalAlpha = 0.9; cx.fillText(tt.diaChi || '', pad, y0); cx.globalAlpha = 1;
     if (tt.can) {
       cx.font = '700 ' + 18 * u + 'px ' + FONT; var w0 = cx.measureText(tt.can.ma).width + 22 * u, yc = outH - pad - 22 * u;
-      cx.fillStyle = MAU; tron(pad, yc - 2 * u, w0, 30 * u, 15 * u); cx.fill();
-      cx.fillStyle = '#fff'; cx.textBaseline = 'middle'; cx.fillText(tt.can.ma, pad + 11 * u, yc + 13.5 * u);
+      cx.fillStyle = NHAN; tron(pad, yc - 2 * u, w0, 30 * u, 15 * u); cx.fill();
+      cx.fillStyle = NHAN_CHU; cx.textBaseline = 'middle'; cx.fillText(tt.can.ma, pad + 11 * u, yc + 13.5 * u); cx.fillStyle = '#fff';
       cx.font = '500 ' + 16 * u + 'px ' + FONT; cx.fillText(tt.can.dong || '', pad + w0 + 12 * u, yc + 13.5 * u);
     }
     cx.textAlign = 'right'; cx.textBaseline = 'alphabetic'; cx.font = '600 ' + 13 * u + 'px ' + FONT; cx.globalAlpha = 0.85; cx.fillStyle = '#fff';
